@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [
@@ -25,7 +25,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     // Un asset mancante non deve bloccare l'installazione degli altri.
-    await Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));
+    // cache:'reload' + versione in query: mai precaricare file vecchi
+    // dalla cache HTTP (GitHub Pages li tiene fino a 10 minuti).
+    await Promise.allSettled(ASSETS.map(async (asset) => {
+      const response = await fetch(`${asset}?v=${APP_VERSION}`, { cache: 'reload' });
+      if (response.ok) await cache.put(asset, response);
+    }));
     await self.skipWaiting();
   })());
 });
