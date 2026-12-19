@@ -666,14 +666,14 @@ function renderArchive() {
     <div class="chip-row" aria-label="Livelli">
       ${Array.from({ length: 10 }, (_, level) => `
         <button type="button" class="chip ${f.levels.includes(level) ? 'active' : ''}"
-                data-action="filter-level" data-level="${level}">${level === 0 ? 'Trucch.' : level}</button>`).join('')}
+                data-action="filter-level" data-level="${level}" aria-pressed="${f.levels.includes(level)}">${level === 0 ? 'Trucch.' : level}</button>`).join('')}
     </div>
     <div class="chip-row">
       ${[['onlyPrepared', '⭐ Preparati'], ['onlyFavorites', '❤️ Preferiti'],
         ['onlyRitual', '🕯️ Rituali'], ['onlyConcentration', '🎯 Concentrazione']]
         .map(([key, label]) => `
         <button type="button" class="chip ${f[key] ? 'active' : ''}"
-                data-action="filter-toggle" data-key="${key}">${label}</button>`).join('')}
+                data-action="filter-toggle" data-key="${key}" aria-pressed="${Boolean(f[key])}">${label}</button>`).join('')}
     </div>
   </section>
   <div id="archive-results"></div>`;

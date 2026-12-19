@@ -173,6 +173,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   color: var(--text); font: inherit; font-weight: 700;
 }
 .level-chips button.active { background: var(--accent); color: var(--on-accent); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  min-width: 40px; min-height: 40px; padding: 8px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card-2);
+  color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.chip.active {
+  background: var(--accent); color: var(--on-accent);
+  border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-2) inset;
+}
 .filter-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .filter-selects label { display: grid; gap: 4px; font-size: .88rem; color: var(--muted); }
 .filter-selects select { width: 100%; }
