@@ -5281,9 +5281,9 @@
    "slots": {},
    "spells": [
     {
-     "name": "Sleep",
+     "name": "Sonno",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_sonno"
     }
    ]
   },
@@ -7059,9 +7059,9 @@
      "spellId": "5e_passare_senza_tracce"
     },
     {
-     "name": "Shillelagh",
+     "name": "Randello Incantato",
      "level": 0,
-     "spellId": null
+     "spellId": "5e_randello_incantato"
     }
    ]
   },
@@ -9057,9 +9057,9 @@
      "spellId": "5e_produrre_fiamma"
     },
     {
-     "name": "Shillelagh",
+     "name": "Randello Incantato",
      "level": 0,
-     "spellId": null
+     "spellId": "5e_randello_incantato"
     },
     {
      "name": "Intralciare",
@@ -9082,9 +9082,9 @@
      "spellId": "5e_onda_tonante"
     },
     {
-     "name": "Animal Messenger",
+     "name": "Messaggero Animale",
      "level": 2,
-     "spellId": null
+     "spellId": "5e_messaggero_animale"
     },
     {
      "name": "Pelle Coriacea",
@@ -10512,9 +10512,9 @@
      "spellId": "5e_cura_ferite"
     },
     {
-     "name": "Guiding Bolt",
+     "name": "Dardo Guida",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_dardo_guida"
     },
     {
      "name": "Santuario",
@@ -12977,9 +12977,9 @@
      "spellId": "5e_ristorare_inferiore"
     },
     {
-     "name": "Protection from Poison",
+     "name": "Protezione dai Veleni",
      "level": 2,
-     "spellId": null
+     "spellId": "5e_protezione_dai_veleni"
     },
     {
      "name": "Santuario",

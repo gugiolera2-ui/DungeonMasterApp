@@ -18,7 +18,7 @@ export const ALL_DATA_FILES = [...MONSTER_FILES, ...SPELL_FILES];
 
 export const SCHOOL_ICONS = {
   Ammaliamento: '💫', Divinazione: '🔮', Evocazione: '🔆', Illusione: '🌀',
-  Invocazione: '📿', Negromanzia: '💀', Trasmutazione: '⚗️', Abiurazione: '🛡️',
+  Invocazione: '📿', Necromanzia: '💀', Trasmutazione: '⚗️', Abiurazione: '🛡️',
 };
 
 // Sinonimi e varianti per la ricerca dei mostri.

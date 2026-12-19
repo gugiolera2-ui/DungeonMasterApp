@@ -728,23 +728,23 @@
   "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 3d8 danni radiosi extra ed è accecato. Alla fine di ogni suo turno, tiro salvezza Costituzione: se superato, l'incantesimo termina."
  },
  {
-  "id": "5e_rinascita",
-  "nome": "Rinascita",
-  "scuola": "Necromanzia",
+  "id": "5e_respirare_sottacqua",
+  "nome": "Respirare Sott'Acqua",
+  "scuola": "Trasmutazione",
   "livello": 3,
   "lanciatori": [
-   "chierico",
    "druido",
-   "paladino",
-   "ranger"
+   "mago",
+   "ranger",
+   "stregone"
   ],
-  "tempoLancio": "azione",
-  "gittata": "contatto",
-  "componenti": "V, S, M (un diamante del valore di 300 mo o più, consumato)",
-  "durata": "istantanea",
+  "tempoLancio": "azione o rituale",
+  "gittata": "9 metri",
+  "componenti": "V, S, M (un corto pezzo di canna o paglia)",
+  "durata": "24 ore",
   "concentrazione": false,
-  "rituale": false,
-  "descrizione": "L'incantatore tocca una creatura morta nell'ultimo minuto, che ritorna in vita con 1 PF. Non può riportare in vita una creatura morta di vecchiaia e non ripristina parti del corpo mancanti."
+  "rituale": true,
+  "descrizione": "Fino a dieci creature consenzienti entro gittata e visibili dall'incantatore acquisiscono la capacità di respirare sott'acqua fino al termine dell'incantesimo. Le creature influenzate conservano anche il loro normale modo di respirare."
  },
  {
   "id": "5e_richiama_folletto",
@@ -781,6 +781,25 @@
   "concentrazione": true,
   "rituale": false,
   "descrizione": "L'incantatore invoca uno spirito non morto in uno spazio libero visibile. Sceglie la forma: spettrale, putrida o scheletrica. Usa la scheda dello Spirito Non Morto. CA 11 + livello incantesimo, PF: 30 (spettrale/putrido) o 20 (scheletrico) + 10 per livello sopra il 3°. In combattimento, iniziativa subito dopo l'incantatore, obbedisce a comandi verbali. Scompare a 0 PF o al termine."
+ },
+ {
+  "id": "5e_rinascita",
+  "nome": "Rinascita",
+  "scuola": "Necromanzia",
+  "livello": 3,
+  "lanciatori": [
+   "chierico",
+   "druido",
+   "paladino",
+   "ranger"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "contatto",
+  "componenti": "V, S, M (un diamante del valore di 300 mo o più, consumato)",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "L'incantatore tocca una creatura morta nell'ultimo minuto, che ritorna in vita con 1 PF. Non può riportare in vita una creatura morta di vecchiaia e non ripristina parti del corpo mancanti."
  },
  {
   "id": "5e_scagliare_maledizione",
@@ -940,6 +959,25 @@
   "concentrazione": true,
   "rituale": false,
   "descrizione": "L'incantatore irradia un'aura in un'emanazione di 9 metri da sé che permane per la durata dell'incantesimo. Mentre sono nell'aura, l'incantatore e i suoi alleati ottengono resistenza ai danni necrotici e i loro punti ferita massimi non possono essere ridotti. Se un alleato con 0 punti ferita inizia il suo turno nell'aura, ne recupera 1."
+ },
+ {
+  "id": "5e_avvizzire",
+  "nome": "Avvizzire",
+  "scuola": "Necromanzia",
+  "livello": 4,
+  "lanciatori": [
+   "druido",
+   "mago",
+   "stregone",
+   "warlock"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "9 metri",
+  "componenti": "V, S",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "Energia necromantica investe una creatura a scelta dell'incantatore, visibile ed entro gittata, prosciugandone umidità e vitalità. Il bersaglio deve effettuare un tiro salvezza su Costituzione: subisce 8d8 danni necrotici se fallisce, o la metà se riesce. Una creatura vegetale o un elementale dell'acqua ha svantaggio al tiro salvezza, e una pianta non magica che non è una creatura avvizzisce e muore."
  },
  {
   "id": "5e_charme_sui_mostri",
@@ -1455,6 +1493,22 @@
   "descrizione": "L'incantatore rende sicura un'area cubica da 1,5 m a 30 m per lato. Sceglie proprietà: i suoni non attraversano la barriera; la barriera è oscura e nebulosa (impedisce visione oltre); sensori di divinazione non possono apparire nell'area né oltrepassarla; creature nell'area non possono essere bersaglio di divinazione; nulla può teletrasportarsi dentro/fuori; viaggi planari bloccati. Lanciato ogni giorno per 365 giorni diventa permanente."
  },
  {
+  "id": "5e_scrigno_segreto_di_leomund",
+  "nome": "Scrigno Segreto di Leomund",
+  "scuola": "Evocazione",
+  "livello": 4,
+  "lanciatori": [
+   "mago"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "contatto",
+  "componenti": "V, S, M (uno scrigno 90x60x60 cm di materiali rari del valore di 5.000 mo o più e una riproduzione minuscola dello scrigno dello stesso materiale del valore di 50 mo o più)",
+  "durata": "finché non viene dissolto",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "L'incantatore nasconde lo scrigno e i suoi contenuti sul Piano Etereo. Può contenere fino a 12 cubi da 30 cm di materiale non vivente. Con azione di Magia può toccare la riproduzione per richiamare lo scrigno entro 1,5 m da sé, o rispedirlo. Dopo 60 giorni, 5% cumulativo al giorno che termini. Termina se lancia di nuovo o se la riproduzione è distrutta."
+ },
+ {
   "id": "5e_scudo_di_fuoco",
   "nome": "Scudo di Fuoco",
   "scuola": "Invocazione",
@@ -1473,22 +1527,6 @@
   "descrizione": "Il corpo è avvolto da fiamme sottili: luce intensa 3 m, luce fioca 3 m. Sceglie scudo ardente (resistenza freddo) o gelido (resistenza fuoco). Ogni volta che una creatura entro 1,5 m lo colpisce con attacco in mischia, subisce 2d8 danni da fuoco (ardente) o freddo (gelido)."
  },
  {
-  "id": "5e_scrigno_segreto_di_leomund",
-  "nome": "Scrigno Segreto di Leomund",
-  "scuola": "Evocazione",
-  "livello": 4,
-  "lanciatori": [
-   "mago"
-  ],
-  "tempoLancio": "azione",
-  "gittata": "contatto",
-  "componenti": "V, S, M (uno scrigno 90x60x60 cm di materiali rari del valore di 5.000 mo o più e una riproduzione minuscola dello scrigno dello stesso materiale del valore di 50 mo o più)",
-  "durata": "finché non viene dissolto",
-  "concentrazione": false,
-  "rituale": false,
-  "descrizione": "L'incantatore nasconde lo scrigno e i suoi contenuti sul Piano Etereo. Può contenere fino a 12 cubi da 30 cm di materiale non vivente. Con azione di Magia può toccare la riproduzione per richiamare lo scrigno entro 1,5 m da sé, o rispedirlo. Dopo 60 giorni, 5% cumulativo al giorno che termini. Termina se lancia di nuovo o se la riproduzione è distrutta."
- },
- {
   "id": "5e_segugio_fedele_di_mordenkainen",
   "nome": "Segugio Fedele di Mordenkainen",
   "scuola": "Evocazione",
@@ -1503,6 +1541,22 @@
   "concentrazione": false,
   "rituale": false,
   "descrizione": "Evoca un cane da guardia fantasma in uno spazio libero visibile. Solo l'incantatore lo vede, è intangibile e invulnerabile. Quando una creatura Piccola o inferiore si avvicina entro 9 m senza parola d'ordine, abbaia sonoramente. Vista pura 9 m. All'inizio del turno dell'incantatore, tenta di mordere un nemico entro 1,5 m: tiro salvezza Destrezza o 4d8 danni da forza. Con azione di Magia può muoverlo fino a 9 m. Termina se distanza > 90 m."
+ },
+ {
+  "id": "5e_sfera_elastica_di_otiluke",
+  "nome": "Sfera Elastica di Otiluke",
+  "scuola": "Abiurazione",
+  "livello": 4,
+  "lanciatori": [
+   "mago"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "9 metri",
+  "componenti": "V, S, M (una sfera di vetro)",
+  "durata": "concentrazione, fino a 1 minuto",
+  "concentrazione": true,
+  "rituale": false,
+  "descrizione": "Una sfera di forza scintillante racchiude una creatura o oggetto di taglia Grande o inferiore. Creatura non consenziente: tiro salvezza Destrezza o viene rinchiusa. Nulla può attraversare la barriera in entrata/uscita, ma la creatura respira liberamente. La sfera è immune a tutti i danni; creature/oggetti all'interno non possono essere danneggiati dall'esterno né infliggere danni all'esterno. La creatura può usare un'azione per spingere le pareti e farla rotolare a velocità metà della propria. Disintegrazione distrugge la sfera senza danneggiare il contenuto."
  },
  {
   "id": "5e_sfera_al_vetriolo",
@@ -1520,22 +1574,6 @@
   "concentrazione": false,
   "rituale": false,
   "descrizione": "Un globo luminescente di acido (diametro 30 cm) sfreccia verso un punto ed esplode in una sfera di raggio 6 m. Creature: tiro salvezza Destrezza, fallimento = 10d4 danni da acido + 5d4 danni da acido alla fine del turno successivo, successo = metà danni iniziali."
- },
- {
-  "id": "5e_sfera_elastica_di_otiluke",
-  "nome": "Sfera Elastica di Otiluke",
-  "scuola": "Abiurazione",
-  "livello": 4,
-  "lanciatori": [
-   "mago"
-  ],
-  "tempoLancio": "azione",
-  "gittata": "9 metri",
-  "componenti": "V, S, M (una sfera di vetro)",
-  "durata": "concentrazione, fino a 1 minuto",
-  "concentrazione": true,
-  "rituale": false,
-  "descrizione": "Una sfera di forza scintillante racchiude una creatura o oggetto di taglia Grande o inferiore. Creatura non consenziente: tiro salvezza Destrezza o viene rinchiusa. Nulla può attraversare la barriera in entrata/uscita, ma la creatura respira liberamente. La sfera è immune a tutti i danni; creature/oggetti all'interno non possono essere danneggiati dall'esterno né infliggere danni all'esterno. La creatura può usare un'azione per spingere le pareti e farla rotolare a velocità metà della propria. Disintegrazione distrugge la sfera senza danneggiare il contenuto."
  },
  {
   "id": "5e_tempesta_di_ghiaccio",
@@ -1679,6 +1717,22 @@
   "concentrazione": false,
   "rituale": false,
   "descrizione": "Una colonna verticale di fuoco splendente si abbatte dall'alto. Ogni creatura all'interno di un cilindro del raggio di 3 metri e dell'altezza di 12 metri centrato in un punto entro gittata effettua un tiro salvezza su Destrezza; se lo fallisce, subisce 5d6 danni da fuoco e 5d6 danni radiosi, mentre se lo supera subisce soltanto la metà di quei danni."
+ },
+ {
+  "id": "5e_colpo_di_fiamma",
+  "nome": "Colpo di Fiamma",
+  "scuola": "Invocazione",
+  "livello": 5,
+  "lanciatori": [
+   "chierico"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "18 metri",
+  "componenti": "V, S, M (un pizzico di zolfo)",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "Una colonna verticale di fuoco divino si abbatte dal cielo in un punto scelto entro gittata. Ogni creatura in un cilindro di raggio 3 metri e alto 12 metri centrato su quel punto deve effettuare un tiro salvezza su Destrezza: subisce 4d6 danni da fuoco e 4d6 danni radiosi se fallisce, o la metà se riesce."
  },
  {
   "id": "5e_comunione",
@@ -2935,7 +2989,7 @@
  },
  {
   "id": "5e_suggestion_di_massa",
-  "nome": "Suggestion di Massa",
+  "nome": "Suggestione di Massa",
   "scuola": "Ammaliamento",
   "livello": 6,
   "lanciatori": [
@@ -3164,6 +3218,22 @@
   "descrizione": "Un raggio di luce gialla condensa in una sfera scintillante che esplode al termine dell'incantesimo: danni base 12d6, +1d6 ogni turno di concentrazione, in una sfera raggio 6 m. Tiro salvezza Destrezza, metà successo. Se toccata: tiro salvezza Destrezza; fallimento: esplosione immediata; successo: può lanciarla fino a 12 m, esplode se colpisce creatura/oggetto. Oggetti infiammabili bruciano."
  },
  {
+  "id": "5e_parola_divina",
+  "nome": "Parola Divina",
+  "scuola": "Invocazione",
+  "livello": 7,
+  "lanciatori": [
+   "chierico"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "18 metri",
+  "componenti": "V",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "L'incantatore pronuncia una parola pervasa di potere dei Piani Superiori. Ogni creatura scelta entro gittata effettua un tiro salvezza su Carisma. In caso di fallimento, un bersaglio con 50 PF o meno subisce un effetto basato sui PF attuali: 0-20: muore; 21-30: accecato, assordato e stordito per 1 ora; 31-40: accecato e assordato per 10 minuti; 41-50: assordato per 1 minuto. Indipendentemente dai PF, un celestiale, elementale, folletto o immondo che fallisce viene respinto sul suo piano d'origine per 24 ore (non può ritornare se non con desiderio)."
+ },
+ {
   "id": "5e_parola_del_potere_fortificare",
   "nome": "Parola del Potere Fortificare",
   "scuola": "Ammaliamento",
@@ -3179,22 +3249,6 @@
   "concentrazione": false,
   "rituale": false,
   "descrizione": "L'incantatore fortifica fino a sei creature visibili entro gittata. Conferisce 120 punti ferita temporanei, divisi tra i bersagli a scelta dell'incantatore."
- },
- {
-  "id": "5e_parola_divina",
-  "nome": "Parola Divina",
-  "scuola": "Invocazione",
-  "livello": 7,
-  "lanciatori": [
-   "chierico"
-  ],
-  "tempoLancio": "azione",
-  "gittata": "18 metri",
-  "componenti": "V",
-  "durata": "istantanea",
-  "concentrazione": false,
-  "rituale": false,
-  "descrizione": "L'incantatore pronuncia una parola pervasa di potere dei Piani Superiori. Ogni creatura scelta entro gittata effettua un tiro salvezza su Carisma. In caso di fallimento, un bersaglio con 50 PF o meno subisce un effetto basato sui PF attuali: 0-20: muore; 21-30: accecato, assordato e stordito per 1 ora; 31-40: accecato e assordato per 10 minuti; 41-50: assordato per 1 minuto. Indipendentemente dai PF, un celestiale, elementale, folletto o immondo che fallisce viene respinto sul suo piano d'origine per 24 ore (non può ritornare se non con desiderio)."
  },
  {
   "id": "5e_reggia_meravigliosa_di_mordenkainen",
@@ -3339,24 +3393,6 @@
   "descrizione": "Otto raggi di luce in un cono di 18 m. Creature nel cono: tiro salvezza Destrezza. Per ogni bersaglio tira 1d8 per determinare il raggio (tabella Raggi Prismatici): 1 Rosso (12d6 fuoco), 2 Arancione (12d6 acido), 3 Giallo (12d6 fulmine), 4 Verde (12d6 veleno), 5 Blu (12d6 freddo), 6 Indaco (trattenuto/pietrificato), 7 Viola (accecato/teletrasporto), 8 Speciale (due raggi, rilancia)."
  },
  {
-  "id": "5e_tempesta_di_fuoco",
-  "nome": "Tempesta di Fuoco",
-  "scuola": "Invocazione",
-  "livello": 7,
-  "lanciatori": [
-   "chierico",
-   "druido",
-   "stregone"
-  ],
-  "tempoLancio": "azione",
-  "gittata": "45 metri",
-  "componenti": "V, S",
-  "durata": "istantanea",
-  "concentrazione": false,
-  "rituale": false,
-  "descrizione": "Tempesta di fuoco composta da dieci cubi da 3 m (contigui). Creature nell'area: tiro salvezza Destrezza, 7d10 danni da fuoco, metà successo. Oggetti infiammabili non indossati/trasportati bruciano."
- },
- {
   "id": "5e_teletrasporto",
   "nome": "Teletrasporto",
   "scuola": "Evocazione",
@@ -3373,6 +3409,24 @@
   "concentrazione": false,
   "rituale": false,
   "descrizione": "Teletrasporta l'incantatore e un oggetto o fino a 8 creature consenzienti visibili a una destinazione nota sullo stesso piano. Il successo dipende dalla familiarità (tabella). Possibili esiti: Errore (3d10 danni da forza e rilancio), Area simile, Fuori bersaglio (2d12 km in direzione casuale), Sul bersaglio."
+ },
+ {
+  "id": "5e_tempesta_di_fuoco",
+  "nome": "Tempesta di Fuoco",
+  "scuola": "Invocazione",
+  "livello": 7,
+  "lanciatori": [
+   "chierico",
+   "druido",
+   "stregone"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "45 metri",
+  "componenti": "V, S",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "Tempesta di fuoco composta da dieci cubi da 3 m (contigui). Creature nell'area: tiro salvezza Destrezza, 7d10 danni da fuoco, metà successo. Oggetti infiammabili non indossati/trasportati bruciano."
  },
  {
   "id": "5e_antipatia_simpatia",
@@ -3410,7 +3464,7 @@
  },
  {
   "id": "5e_campo_anti_magia",
-  "nome": "Campo Anti-magia",
+  "nome": "Campo Antimagia",
   "scuola": "Abiurazione",
   "livello": 8,
   "lanciatori": [

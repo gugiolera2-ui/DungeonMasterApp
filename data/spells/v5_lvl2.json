@@ -541,6 +541,24 @@
   "descrizione": "L'incantatore descrive o nomina un oggetto familiare. Percepisce la direzione della sua ubicazione se entro 300 m. Se in movimento, apprende la direzione. Può localizzare un oggetto specifico o il tipo più vicino, purché l'abbia visto da vicino (entro 9 m) almeno una volta. Bloccato dal piombo."
  },
  {
+  "id": "5e_messaggero_animale",
+  "nome": "Messaggero Animale",
+  "scuola": "Ammaliamento",
+  "livello": 2,
+  "lanciatori": [
+   "bardo",
+   "druido",
+   "ranger"
+  ],
+  "tempoLancio": "azione o rituale",
+  "gittata": "9 metri",
+  "componenti": "V, S, M (un boccone di cibo)",
+  "durata": "24 ore",
+  "concentrazione": false,
+  "rituale": true,
+  "descrizione": "L'incantatore usa un animale per consegnare un messaggio. Sceglie una bestia Minuscola visibile entro gittata, come uno scoiattolo, una ghiandaia o un pipistrello, e indica un luogo che ha già visitato e un destinatario corrispondente a una descrizione generale. L'animale viaggia verso il luogo e consegna il messaggio a una creatura che corrisponde alla descrizione, se la trova prima che l'incantesimo termini."
+ },
+ {
   "id": "5e_movimenti_del_ragno",
   "nome": "Movimenti del Ragno",
   "scuola": "Trasmutazione",
@@ -735,6 +753,23 @@
   "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 2d6 danni radiosi extra. Per la durata, proietta luce intensa in un raggio di 1,5 m, non può beneficiare di invisibilità e i tiri per colpire contro di esso hanno vantaggio."
  },
  {
+  "id": "5e_raggio_rovente",
+  "nome": "Raggio Rovente",
+  "scuola": "Invocazione",
+  "livello": 2,
+  "lanciatori": [
+   "mago",
+   "stregone"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "36 metri",
+  "componenti": "V, S",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "L'incantatore lancia tre raggi di fuoco contro uno o più bersagli. Attacco a distanza per ogni raggio. Se colpisce: 2d6 danni da fuoco per raggio."
+ },
+ {
   "id": "5e_raggio_di_affaticamento",
   "nome": "Raggio di Affaticamento",
   "scuola": "Necromanzia",
@@ -752,21 +787,21 @@
   "descrizione": "Un raggio di energia logorante verso una creatura. Tiro salvezza su Costituzione: successo = svantaggio al prossimo tiro per colpire (fino inizio turno successivo incantatore); fallimento = svantaggio a prove d20 basate su Forza e sottrae 1d8 da tutti i tiri per danni per la durata. Alla fine di ogni suo turno, ripete il tiro; successo termina."
  },
  {
-  "id": "5e_raggio_rovente",
-  "nome": "Raggio Rovente",
-  "scuola": "Invocazione",
+  "id": "5e_raggio_di_indebolimento",
+  "nome": "Raggio di Indebolimento",
+  "scuola": "Necromanzia",
   "livello": 2,
   "lanciatori": [
    "mago",
-   "stregone"
+   "warlock"
   ],
   "tempoLancio": "azione",
-  "gittata": "36 metri",
+  "gittata": "18 metri",
   "componenti": "V, S",
-  "durata": "istantanea",
-  "concentrazione": false,
+  "durata": "concentrazione, fino a 1 minuto",
+  "concentrazione": true,
   "rituale": false,
-  "descrizione": "L'incantatore lancia tre raggi di fuoco contro uno o più bersagli. Attacco a distanza per ogni raggio. Se colpisce: 2d6 danni da fuoco per raggio."
+  "descrizione": "Un raggio nero di energia debilitante scaturisce dal dito dell'incantatore verso una creatura entro gittata. L'incantatore effettua un attacco con incantesimo a distanza contro il bersaglio. Se colpisce, fino al termine dell'incantesimo il bersaglio infligge solo metà dei danni con gli attacchi con arma che usano Forza. Alla fine di ognuno dei suoi turni, il bersaglio può effettuare un tiro salvezza su Costituzione: se riesce, l'incantesimo termina."
  },
  {
   "id": "5e_ragnatela",
@@ -1019,7 +1054,7 @@
  },
  {
   "id": "5e_suggestion",
-  "nome": "Suggestion",
+  "nome": "Suggestione",
   "scuola": "Ammaliamento",
   "livello": 2,
   "lanciatori": [

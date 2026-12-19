@@ -1467,14 +1467,14 @@
      "spellId": "5e_spostamento_planare"
     },
     {
-     "name": "Ray of Enfeeblement",
+     "name": "Raggio di Indebolimento",
      "level": 2,
-     "spellId": null
+     "spellId": "5e_raggio_di_indebolimento"
     },
     {
-     "name": "Sleep",
+     "name": "Sonno",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_sonno"
     }
    ]
   },
@@ -3209,9 +3209,9 @@
      "spellId": "5e_forma_gassosa"
     },
     {
-     "name": "Sleep",
+     "name": "Sonno",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_sonno"
     }
    ]
   },
@@ -3958,9 +3958,9 @@
      "spellId": "5e_individuazione_del_magico"
     },
     {
-     "name": "Sleep",
+     "name": "Sonno",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_sonno"
     },
     {
      "name": "Individuazione dei Pensieri",
@@ -3978,14 +3978,14 @@
      "spellId": "5e_fulmine"
     },
     {
-     "name": "Water Breathing",
+     "name": "Respirare Sott'Acqua",
      "level": 3,
-     "spellId": null
+     "spellId": "5e_respirare_sottacqua"
     },
     {
-     "name": "Blight",
+     "name": "Avvizzire",
      "level": 4,
-     "spellId": null
+     "spellId": "5e_avvizzire"
     },
     {
      "name": "Porta Dimensionale",
@@ -5278,9 +5278,9 @@
      "spellId": "5e_liberta_di_movimento"
     },
     {
-     "name": "Flame Strike",
+     "name": "Colpo di Fiamma",
      "level": 5,
-     "spellId": null
+     "spellId": "5e_colpo_di_fiamma"
     },
     {
      "name": "Costrizione",
@@ -7772,9 +7772,9 @@
      "spellId": "5e_comando"
     },
     {
-     "name": "Guiding Bolt",
+     "name": "Dardo Guida",
      "level": 1,
-     "spellId": null
+     "spellId": "5e_dardo_guida"
     },
     {
      "name": "Scudo della Fede",
@@ -8368,9 +8368,9 @@
      "spellId": "5e_dissolvi_il_bene_e_il_male"
     },
     {
-     "name": "Flame Strike",
+     "name": "Colpo di Fiamma",
      "level": 5,
-     "spellId": null
+     "spellId": "5e_colpo_di_fiamma"
     },
     {
      "name": "Rianimare Morti",
@@ -8561,9 +8561,9 @@
      "spellId": "5e_liberta_di_movimento"
     },
     {
-     "name": "Flame Strike",
+     "name": "Colpo di Fiamma",
      "level": 5,
-     "spellId": null
+     "spellId": "5e_colpo_di_fiamma"
     },
     {
      "name": "Ristorare Superiore",

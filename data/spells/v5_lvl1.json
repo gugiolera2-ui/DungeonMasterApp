@@ -1,7 +1,7 @@
 [
  {
   "id": "5e_allarme_acustico",
-  "nome": "Allarme acustico",
+  "nome": "Allarme",
   "scuola": "Abiurazione",
   "livello": 1,
   "lanciatori": [
@@ -282,6 +282,22 @@
   "descrizione": "Una creatura toccata dall'incantatore recupera un numero di punti ferita pari a 2d8 più il modificatore di caratteristica da incantatore dell'incantatore."
  },
  {
+  "id": "5e_dardo_guida",
+  "nome": "Dardo Guida",
+  "scuola": "Invocazione",
+  "livello": 1,
+  "lanciatori": [
+   "chierico"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "36 metri",
+  "componenti": "V, S",
+  "durata": "1 round",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "Un lampo di luce sfreccia verso una creatura a scelta dell'incantatore entro gittata. L'incantatore effettua un attacco con incantesimo a distanza contro il bersaglio. Se colpisce, il bersaglio subisce 4d6 danni radiosi e il prossimo tiro per colpire contro di esso prima della fine del prossimo turno dell'incantatore ha vantaggio, grazie alla luce mistica che lo illumina."
+ },
+ {
   "id": "5e_dardo_incantato",
   "nome": "Dardo Incantato",
   "scuola": "Invocazione",
@@ -467,25 +483,6 @@
   "descrizione": "L'incantatore percepisce la posizione di aberrazioni, celestiali, elementali, folletti, immondi o non morti entro 9 m. Percepisce anche se santificare è attivo. Bloccato da 30 cm di pietra, terra, legno; 2,5 cm di metallo; o sottile lamina di piombo."
  },
  {
-  "id": "5e_individuazione_delle_malattie_e_dei_veleni",
-  "nome": "Individuazione delle Malattie e dei Veleni",
-  "scuola": "Divinazione",
-  "livello": 1,
-  "lanciatori": [
-   "chierico",
-   "druido",
-   "paladino",
-   "ranger"
-  ],
-  "tempoLancio": "azione o rituale",
-  "gittata": "incantatore",
-  "componenti": "V, S, M (una foglia di tasso)",
-  "durata": "concentrazione, fino a 10 minuti",
-  "concentrazione": true,
-  "rituale": true,
-  "descrizione": "L'incantatore percepisce l'ubicazione di veleni, creature velenose e contagi magici entro 9 m. Identifica il tipo di veleno, creatura velenosa o malattia. Bloccato da 30 cm di pietra, terra, legno; 2,5 cm di metallo; o sottile lamina di piombo."
- },
- {
   "id": "5e_individuazione_del_magico",
   "nome": "Individuazione del Magico",
   "scuola": "Divinazione",
@@ -507,6 +504,25 @@
   "concentrazione": true,
   "rituale": true,
   "descrizione": "L'incantatore percepisce la presenza di effetti magici entro 9 m. Con un'azione di Magia, vede un'aura attorno a creature o oggetti visibili con magia e apprende la scuola di magia. Bloccato da 30 cm di pietra, terra, legno; 2,5 cm di metallo; o sottile lamina di piombo."
+ },
+ {
+  "id": "5e_individuazione_delle_malattie_e_dei_veleni",
+  "nome": "Individuazione delle Malattie e dei Veleni",
+  "scuola": "Divinazione",
+  "livello": 1,
+  "lanciatori": [
+   "chierico",
+   "druido",
+   "paladino",
+   "ranger"
+  ],
+  "tempoLancio": "azione o rituale",
+  "gittata": "incantatore",
+  "componenti": "V, S, M (una foglia di tasso)",
+  "durata": "concentrazione, fino a 10 minuti",
+  "concentrazione": true,
+  "rituale": true,
+  "descrizione": "L'incantatore percepisce l'ubicazione di veleni, creature velenose e contagi magici entro 9 m. Identifica il tipo di veleno, creatura velenosa o malattia. Bloccato da 30 cm di pietra, terra, legno; 2,5 cm di metallo; o sottile lamina di piombo."
  },
  {
   "id": "5e_infliggi_ferite",
@@ -958,6 +974,24 @@
   "concentrazione": false,
   "rituale": true,
   "descrizione": "Una forza Media invisibile, amorfa, priva di volontà appare in uno spazio libero. CA 10, 1 PF, Forza 2, non può attaccare. Come azione bonus, ordine mentale per muoversi fino a 4,5 m e interagire con un oggetto (compiti semplici: portare, pulire, riparare, piegare, accendere fuochi, servire, versare). Svolge il compito finché non lo porta a termine. Termina se si allontana oltre 18 m dall'incantatore o a 0 PF."
+ },
+ {
+  "id": "5e_sonno",
+  "nome": "Sonno",
+  "scuola": "Ammaliamento",
+  "livello": 1,
+  "lanciatori": [
+   "bardo",
+   "mago",
+   "stregone"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "27 metri",
+  "componenti": "V, S, M (un pizzico di sabbia fine, petali di rosa o un grillo)",
+  "durata": "1 minuto",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "L'incantatore fa sprofondare le creature in un sonno magico. Tira 5d8: il totale è il numero di punti ferita di creature che l'incantesimo può influenzare. Le creature entro 6 metri da un punto scelto entro gittata sono influenzate in ordine crescente di punti ferita attuali (ignorando quelle prive di sensi), finché il totale non si esaurisce. Ogni creatura influenzata cade priva di sensi finché l'incantesimo termina, subisce danni o qualcuno la scuote o la schiaffeggia per svegliarla. Non morti e creature immuni all'affascinamento non sono influenzati."
  },
  {
   "id": "5e_sortilegio",
