@@ -783,6 +783,25 @@
   "descrizione": "L'incantatore invoca uno spirito non morto in uno spazio libero visibile. Sceglie la forma: spettrale, putrida o scheletrica. Usa la scheda dello Spirito Non Morto. CA 11 + livello incantesimo, PF: 30 (spettrale/putrido) o 20 (scheletrico) + 10 per livello sopra il 3°. In combattimento, iniziativa subito dopo l'incantatore, obbedisce a comandi verbali. Scompare a 0 PF o al termine.\n\nA livelli superiori. Usa il livello dello slot come livello dell'incantesimo nella scheda dello Spirito Non Morto: la sua CA è pari a 11 + il livello dello slot, i suoi PF aumentano di 10 per ogni livello di slot superiore al 3° e il numero di attacchi del suo Multiattacco è pari alla metà del livello dello slot (arrotondata per difetto)."
  },
  {
+  "id": "5e_rimuovi_maledizione",
+  "nome": "Rimuovi Maledizione",
+  "scuola": "Abiurazione",
+  "livello": 3,
+  "lanciatori": [
+   "chierico",
+   "mago",
+   "paladino",
+   "warlock"
+  ],
+  "tempoLancio": "azione",
+  "gittata": "contatto",
+  "componenti": "V, S",
+  "durata": "istantanea",
+  "concentrazione": false,
+  "rituale": false,
+  "descrizione": "Al tocco, tutte le maledizioni su una creatura o oggetto terminano. Se è un oggetto magico maledetto, la maledizione permane ma l'incantesimo spezza la sintonia del proprietario, consentendogli di rimuoverlo o liberarsene."
+ },
+ {
   "id": "5e_rinascita",
   "nome": "Rinascita",
   "scuola": "Necromanzia",
@@ -3004,7 +3023,7 @@
   "durata": "24 ore",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Come Suggestion, ma bersaglia fino a 12 creature visibili che possono comprendere. Devono superare un tiro salvezza Saggezza o essere affascinate e seguire il suggerimento.\n\nA livelli superiori. La durata è di 10 giorni con uno slot di 7° livello, di 30 giorni con uno slot di 8° livello e di 366 giorni con uno slot di 9° livello."
+  "descrizione": "Come Suggestione, ma bersaglia fino a 12 creature visibili che possono comprendere. Devono superare un tiro salvezza Saggezza o essere affascinate e seguire il suggerimento.\n\nA livelli superiori. La durata è di 10 giorni con uno slot di 7° livello, di 30 giorni con uno slot di 8° livello e di 366 giorni con uno slot di 9° livello."
  },
  {
   "id": "5e_trasporto_vegetale",

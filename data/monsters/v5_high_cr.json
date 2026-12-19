@@ -2236,7 +2236,7 @@
    "spells": [
     {
      "name": "Luci Danzanti",
-     "level": 1,
+     "level": 0,
      "spellId": "5e_luci_danzanti"
     },
     {
@@ -2364,7 +2364,7 @@
      "spellId": "5e_passo_velato"
     },
     {
-     "name": "Suggestion",
+     "name": "Suggestione",
      "level": 2,
      "spellId": "5e_suggestion"
     },
@@ -5836,7 +5836,7 @@
      "spellId": "5e_localizza_oggetto"
     },
     {
-     "name": "Suggestion",
+     "name": "Suggestione",
      "level": 2,
      "spellId": "5e_suggestion"
     },
@@ -6829,7 +6829,7 @@
      "spellId": "5e_immagine_maggiore"
     },
     {
-     "name": "Suggestion",
+     "name": "Suggestione",
      "level": 2,
      "spellId": "5e_suggestion"
     },

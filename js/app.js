@@ -1030,13 +1030,16 @@ function openCombatCastDialog(combatant) {
 
   const casting = combatant.spellcasting;
   if (!casting) return;
+  // Incantatori innati (demoni, celestiali, fate...): nessun slot, lanciano
+  // senza consumarne; i limiti giornalieri restano nella scheda del mostro.
+  const innate = !Object.values(casting.slotsMax).some((n) => n > 0);
   els.castContent.innerHTML = `
     <h2>🔮 ${esc(combatant.name)} lancia…</h2>
     <p class="muted">CD ${casting.dc} · ATK ${signed(casting.attack)} ·
       slot: ${Array.from({ length: 9 }, (_, i) => i + 1)
         .filter((level) => casting.slotsMax[level] > 0)
         .map((level) => `liv. ${level} ${casting.slotsMax[level] - casting.slotsUsed[level]}/${casting.slotsMax[level]}`)
-        .join(' · ') || 'nessuno'}</p>
+        .join(' · ') || 'innato, senza slot'}</p>
     <div class="cast-options">
       ${casting.spells.map((entry, index) => `
         <button type="button" class="btn" data-enemy-cast="${index}">
@@ -1047,7 +1050,7 @@ function openCombatCastDialog(combatant) {
     button.addEventListener('click', () => {
       const entry = casting.spells[Number(button.dataset.enemyCast)];
       const spell = entry.spellId ? spellsById.get(entry.spellId) : null;
-      if (entry.level > 0) {
+      if (entry.level > 0 && !innate) {
         const availableLevel = Array.from({ length: 10 - entry.level }, (_, i) => entry.level + i)
           .find((level) => casting.slotsUsed[level] < casting.slotsMax[level]);
         if (!availableLevel) {
