@@ -21,20 +21,14 @@ export const SCHOOL_ICONS = {
   Invocazione: '📿', Negromanzia: '💀', Trasmutazione: '⚗️', Abiurazione: '🛡️',
 };
 
-// Sinonimi italiani per cercare i mostri col nome inglese.
+// Sinonimi e varianti per la ricerca dei mostri.
 const MONSTER_SYNONYMS = {
-  orco: 'orc', drago: 'dragon', scheletro: 'skeleton', zombie: 'zombie',
-  goblin: 'goblin', ragno: 'spider', lupo: 'wolf', orso: 'bear',
-  gigante: 'giant', demone: 'demon', diavolo: 'devil', vampiro: 'vampire',
-  mummia: 'mummy', fantasma: 'ghost', strega: 'hag', serpente: 'snake',
-  topo: 'rat', pipistrello: 'bat', cavallo: 'horse', leone: 'lion',
-  tigre: 'tiger', aquila: 'eagle', gufo: 'owl', corvo: 'raven',
-  melma: 'ooze', golem: 'golem', elementale: 'elemental', fatato: 'fey',
-  nonmorto: 'undead', guerriero: 'warrior', mago: 'mage', sacerdote: 'priest',
-  assassino: 'assassin', bandito: 'bandit', guardia: 'guard', cavaliere: 'knight',
-  troll: 'troll', ogre: 'ogre', minotauro: 'minotaur', idra: 'hydra',
-  chimera: 'chimera', manticora: 'manticore', grifone: 'griffon',
-  unicorno: 'unicorn', pegaso: 'pegasus', kraken: 'kraken', lich: 'lich',
+  nonmorto: 'non morto', nonmorti: 'non morto', licantropo: 'mannaro',
+  dragon: 'drago', orc: 'orco', skeleton: 'scheletro', wolf: 'lupo',
+  bear: 'orso', giant: 'gigante', vampire: 'vampiro', ghost: 'fantasma',
+  spider: 'ragno', snake: 'serpente', rat: 'ratto', horse: 'cavallo',
+  wizard: 'mago', mage: 'mago', priest: 'sacerdote', knight: 'cavaliere',
+  guard: 'guardia', bandit: 'bandito', assassin: 'assassino',
 };
 
 async function loadFile(url, fetchFn) {
@@ -80,7 +74,7 @@ export function searchMonsters(monsters, { query = '', type = 'all', maxCr = nul
     if (maxCr !== null && monster.cr > maxCr) return false;
     if (!terms.length) return true;
     const haystack = normalizeText([
-      monster.name, monster.type, monster.subtype, monster.alignment,
+      monster.name, monster.name_en, monster.type, monster.subtype, monster.alignment,
       (monster.environment ?? []).join(' '),
     ].join(' '));
     return terms.every((term) => haystack.includes(term));

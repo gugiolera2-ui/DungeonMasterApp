@@ -194,7 +194,7 @@ function monsterCard(monster) {
   return `
   <article class="card monster-card">
     <div class="card-head">
-      <h3>${esc(monster.name)}</h3>
+      <h3>${esc(monster.name)}</h3>${monster.name_en && monster.name_en !== monster.name ? `<span class="muted">${esc(monster.name_en)}</span>` : ''}
       <span class="tag">GS ${formatCr(monster.cr)} · ${monster.xp ?? xpForCr(monster.cr)} XP</span>
     </div>
     <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
@@ -852,7 +852,7 @@ function showMonsterDetail(monster) {
       ${items.map((item) => `<p><b>${esc(item.name)}.</b> ${esc(item.desc)}</p>`).join('')}
     </div>` : '';
   els.detailContent.innerHTML = `
-    <h2>${esc(monster.name)}</h2>
+    <h2>${esc(monster.name)}</h2>${monster.name_en && monster.name_en !== monster.name ? `<p class="muted">${esc(monster.name_en)}</p>` : ''}
     <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
     <div class="meta">
       <span>GS <b>${formatCr(monster.cr)}</b> (${monster.xp ?? xpForCr(monster.cr)} XP)</span>
