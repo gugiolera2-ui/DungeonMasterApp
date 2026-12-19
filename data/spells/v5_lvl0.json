@@ -48,7 +48,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore pronuncia una sequenza di insulti mescolati a impercettibili ammalamenti contro una creatura entro gittata che è in grado di vedere o di sentire. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti subisce 1d6 danni psichici e svantaggio al tiro per colpire successivo che effettua prima della fine del suo turno successivo."
+  "descrizione": "L'incantatore pronuncia una sequenza di insulti mescolati a impercettibili ammalamenti contro una creatura entro gittata che è in grado di vedere o di sentire. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti subisce 1d6 danni psichici e svantaggio al tiro per colpire successivo che effettua prima della fine del suo turno successivo.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_colpo_accurato",
@@ -67,7 +67,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Guidato da un lampo di intuizione magica, l'incantatore effettua un attacco con l'arma utilizzata per lanciare l'incantesimo. Per determinare il tiro per colpire e il tiro per i danni, l'incantatore utilizza la sua caratteristica da incantatore invece che la Forza o la Destrezza. Se l'attacco infligge danni, possono essere danni radiosi o danni normali inflitti dall'arma (a scelta dell'incantatore)."
+  "descrizione": "Guidato da un lampo di intuizione magica, l'incantatore effettua un attacco con l'arma utilizzata per lanciare l'incantesimo. Per determinare il tiro per colpire e il tiro per i danni, l'incantatore utilizza la sua caratteristica da incantatore invece che la Forza o la Destrezza. Se l'attacco infligge danni, possono essere danni radiosi o danni normali inflitti dall'arma (a scelta dell'incantatore).\n\nL'attacco infligge 1d6 danni radiosi extra quando l'incantatore raggiunge il 5° livello, 2d6 danni radiosi extra all'11° e 3d6 danni radiosi extra al 17°."
  },
  {
   "id": "5e_dardo_di_fuoco",
@@ -84,7 +84,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore scaglia una scintilla di fuoco verso una creatura o un oggetto situato entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, il bersaglio subisce 1d10 danni da fuoco. Un oggetto infiammabile colpito da questo incantesimo prende fuoco se non indossato o trasportato in quel momento."
+  "descrizione": "L'incantatore scaglia una scintilla di fuoco verso una creatura o un oggetto situato entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, il bersaglio subisce 1d10 danni da fuoco. Un oggetto infiammabile colpito da questo incantesimo prende fuoco se non indossato o trasportato in quel momento.\n\nIl danno dell'incantesimo aumenta di 1d10 quando l'incantatore raggiunge il 5° livello (2d10), l'11° (3d10) e il 17° (4d10)."
  },
  {
   "id": "5e_deflagrazione_occulta",
@@ -100,7 +100,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore scaglia un raggio di energia crepitante, effettuando un attacco a distanza con incantesimo contro una creatura o un oggetto entro gittata. Se il colpo va a segno, il bersaglio subisce 1d10 danni da forza."
+  "descrizione": "L'incantatore scaglia un raggio di energia crepitante, effettuando un attacco a distanza con incantesimo contro una creatura o un oggetto entro gittata. Se il colpo va a segno, il bersaglio subisce 1d10 danni da forza.\n\nL'incantesimo crea due raggi quando l'incantatore raggiunge il 5° livello, tre raggi all'11° e quattro raggi al 17°. L'incantatore può dirigere i raggi contro lo stesso bersaglio o contro bersagli diversi, effettuando un tiro per colpire separato per ciascun raggio."
  },
  {
   "id": "5e_elementalismo",
@@ -134,7 +134,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un bagliore simile a una fiamma discende su una creatura entro gittata. Il bersaglio deve superare un tiro salvezza su Destrezza, altrimenti subisce 1d8 danni radiosi. Per questo tiro salvezza, il bersaglio non trae beneficio dalla mezza copertura o dai tre quarti di copertura."
+  "descrizione": "Un bagliore simile a una fiamma discende su una creatura entro gittata. Il bersaglio deve superare un tiro salvezza su Destrezza, altrimenti subisce 1d8 danni radiosi. Per questo tiro salvezza, il bersaglio non trae beneficio dalla mezza copertura o dai tre quarti di copertura.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_fiotto_acido",
@@ -151,7 +151,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore crea una bolla di acido in un punto entro gittata, dove esplode in una sfera del raggio di 1,5 metri. Ogni creatura nella sfera deve superare un tiro salvezza su Destrezza, altrimenti subisce 1d6 danni da acido."
+  "descrizione": "L'incantatore crea una bolla di acido in un punto entro gittata, dove esplode in una sfera del raggio di 1,5 metri. Ogni creatura nella sfera deve superare un tiro salvezza su Destrezza, altrimenti subisce 1d6 danni da acido.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_frusta_di_spine",
@@ -167,7 +167,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore crea una frusta simile a un rampicante coperto di spine. Attacco in mischia con incantesimo contro una creatura entro gittata. Se colpisce, subisce 1d6 danni perforanti e, se è di taglia Grande o inferiore, l'incantatore può tirarlo più vicino a sé di 3 metri."
+  "descrizione": "L'incantatore crea una frusta simile a un rampicante coperto di spine. Attacco in mischia con incantesimo contro una creatura entro gittata. Se colpisce, subisce 1d6 danni perforanti e, se è di taglia Grande o inferiore, l'incantatore può tirarlo più vicino a sé di 3 metri.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_guida",
@@ -258,7 +258,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore lancia un globo di luce contro una creatura o oggetto, attacco a distanza con incantesimo. Se colpisce, 1d8 danni radiosi, il bersaglio emette luce fioca nel raggio di 3 m e non può beneficiare di invisibilità fino al termine del turno successivo dell'incantatore."
+  "descrizione": "L'incantatore lancia un globo di luce contro una creatura o oggetto, attacco a distanza con incantesimo. Se colpisce, 1d8 danni radiosi, il bersaglio emette luce fioca nel raggio di 3 m e non può beneficiare di invisibilità fino al termine del turno successivo dell'incantatore.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_luci_danzanti",
@@ -330,7 +330,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Dall'incantatore fuoriesce una radiosità bruciante in un'emanazione di 1,5 m. Ogni creatura visibile a sua scelta deve superare un tiro salvezza su Costituzione, altrimenti subisce 1d6 danni radiosi."
+  "descrizione": "Dall'incantatore fuoriesce una radiosità bruciante in un'emanazione di 1,5 m. Ogni creatura visibile a sua scelta deve superare un tiro salvezza su Costituzione, altrimenti subisce 1d6 danni radiosi.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_prestidigitazione",
@@ -365,7 +365,7 @@
   "durata": "10 minuti",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una fiamma tremolante compare nella mano dell'incantatore. Non emette calore, non incendia. Emana luce intensa 6 m, luce fioca 6 m. Termina se lancia di nuovo. Con azione di Magia può scagliarla contro una creatura/oggetto a 18 m: attacco a distanza con incantesimo, 1d8 danni da fuoco."
+  "descrizione": "Una fiamma tremolante compare nella mano dell'incantatore. Non emette calore, non incendia. Emana luce intensa 6 m, luce fioca 6 m. Termina se lancia di nuovo. Con azione di Magia può scagliarla contro una creatura/oggetto a 18 m: attacco a distanza con incantesimo, 1d8 danni da fuoco.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_raggio_di_gelo",
@@ -382,7 +382,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco a distanza con incantesimo. Se colpisce: 1d8 danni da freddo e velocità ridotta di 3 m fino all'inizio del turno successivo dell'incantatore."
+  "descrizione": "Attacco a distanza con incantesimo. Se colpisce: 1d8 danni da freddo e velocità ridotta di 3 m fino all'inizio del turno successivo dell'incantatore.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_randello_incantato",
@@ -398,7 +398,7 @@
   "durata": "1 minuto",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un randello o bastone ferrato impugnato è pervaso dal potere della natura. L'incantatore usa la propria caratteristica da incantatore per tiri per colpire e danni. I danni dell'arma sono calcolati con un d8 (d10 al 5°, d12 all'11°, 2d6 al 17°). I danni possono essere da forza o normali (scelta). L'incantesimo termina se lancia di nuovo o lascia andare l'arma."
+  "descrizione": "Un randello o bastone ferrato impugnato è pervaso dal potere della natura. L'incantatore usa la propria caratteristica da incantatore per tiri per colpire e danni. I danni dell'arma sono calcolati con un d8 (d10 al 5°, d12 all'11°, 2d6 al 17°). I danni possono essere da forza o normali (scelta). L'incantesimo termina se lancia di nuovo o lascia andare l'arma.\n\nIl dado per i danni dell'arma diventa un d10 quando l'incantatore raggiunge il 5° livello, un d12 all'11° e 2d6 al 17°."
  },
  {
   "id": "5e_resistenza",
@@ -433,7 +433,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore prende di mira una creatura visibile; un lugubre rintocco di campana si sente entro 3 m da essa. Tiro salvezza Saggezza: fallimento = 1d8 danni necrotici; se mancano PF, 1d12 danni necrotici."
+  "descrizione": "L'incantatore prende di mira una creatura visibile; un lugubre rintocco di campana si sente entro 3 m da essa. Tiro salvezza Saggezza: fallimento = 1d8 danni necrotici; se mancano PF, 1d12 danni necrotici.\n\nIl danno dell'incantesimo aumenta di un dado quando l'incantatore raggiunge il 5° livello (2d8, o 2d12 se al bersaglio mancano punti ferita), l'11° (3d8, o 3d12) e il 17° (4d8, o 4d12)."
  },
  {
   "id": "5e_riparare",
@@ -473,7 +473,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Ogni creatura entro un'emanazione di 1,5 m deve superare un tiro salvezza su Costituzione, altrimenti subisce 1d6 danni da tuono. Il rombo è udibile fino a 30 m."
+  "descrizione": "Ogni creatura entro un'emanazione di 1,5 m deve superare un tiro salvezza su Costituzione, altrimenti subisce 1d6 danni da tuono. Il rombo è udibile fino a 30 m.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_salvare_i_morenti",
@@ -508,7 +508,7 @@
   "durata": "1 round",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore tenta di spezzare la mente di una creatura visibile. Tiro salvezza Intelligenza: fallimento = 1d6 danni psichici e sottrae 1d4 al prossimo tiro salvezza entro il termine del turno successivo dell'incantatore."
+  "descrizione": "L'incantatore tenta di spezzare la mente di una creatura visibile. Tiro salvezza Intelligenza: fallimento = 1d6 danni psichici e sottrae 1d4 al prossimo tiro salvezza entro il termine del turno successivo dell'incantatore.\n\nIl danno dell'incantesimo aumenta di 1d6 quando l'incantatore raggiunge il 5° livello (2d6), l'11° (3d6) e il 17° (4d6)."
  },
  {
   "id": "5e_spruzzo_velenoso",
@@ -527,7 +527,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco a distanza con incantesimo: 1d12 danni da veleno."
+  "descrizione": "Attacco a distanza con incantesimo: 1d12 danni da veleno.\n\nIl danno dell'incantesimo aumenta di 1d12 quando l'incantatore raggiunge il 5° livello (2d12), l'11° (3d12) e il 17° (4d12)."
  },
  {
   "id": "5e_stregoneria_esplosiva",
@@ -543,7 +543,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco a distanza con incantesimo: 1d8 danni di un tipo scelto (acido, freddo, fuoco, fulmine, psichici, tuono, veleno). Se ottieni 8 sul d8, tira un altro d8 e aggiungilo ai danni. Puoi aggiungere un numero di d8 pari al tuo modificatore di caratteristica da incantatore."
+  "descrizione": "Attacco a distanza con incantesimo: 1d8 danni di un tipo scelto (acido, freddo, fuoco, fulmine, psichici, tuono, veleno). Se ottieni 8 sul d8, tira un altro d8 e aggiungilo ai danni. Puoi aggiungere un numero di d8 pari al tuo modificatore di caratteristica da incantatore.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_stretta_folgorante",
@@ -560,7 +560,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco in mischia con incantesimo: 1d8 danni da fulmine e il bersaglio non può effettuare attacchi di opportunità fino all'inizio del suo turno successivo."
+  "descrizione": "Attacco in mischia con incantesimo: 1d8 danni da fulmine e il bersaglio non può effettuare attacchi di opportunità fino all'inizio del suo turno successivo.\n\nIl danno dell'incantesimo aumenta di 1d8 quando l'incantatore raggiunge il 5° livello (2d8), l'11° (3d8) e il 17° (4d8)."
  },
  {
   "id": "5e_taumaturgia",
@@ -594,6 +594,6 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco in mischia con incantesimo: 1d10 danni necrotici e il bersaglio non può recuperare PF fino al termine del turno successivo dell'incantatore."
+  "descrizione": "Attacco in mischia con incantesimo: 1d10 danni necrotici e il bersaglio non può recuperare PF fino al termine del turno successivo dell'incantatore.\n\nIl danno dell'incantesimo aumenta di 1d10 quando l'incantatore raggiunge il 5° livello (2d10), l'11° (3d10) e il 17° (4d10)."
  }
 ]

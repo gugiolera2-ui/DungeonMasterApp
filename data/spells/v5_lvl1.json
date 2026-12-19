@@ -32,7 +32,7 @@
   "durata": "24 ore",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore sceglie come bersaglio una bestia entro gittata che è in grado di vedere. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti rimane affascinato per la durata dell'incantesimo. Se l'incantatore o uno dei suoi alleati infligge danni al bersaglio, l'incantesimo termina."
+  "descrizione": "L'incantatore sceglie come bersaglio una bestia entro gittata che è in grado di vedere. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti rimane affascinato per la durata dell'incantesimo. Se l'incantatore o uno dei suoi alleati infligge danni al bersaglio, l'incantesimo termina.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, può prendere di mira una bestia aggiuntiva per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_armatura_magica",
@@ -65,7 +65,7 @@
   "durata": "1 ora",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una patina di gelo magico protettivo circonda l'incantatore, che ottiene 5 punti ferita temporanei. Se una creatura colpisce l'incantatore con un tiro per colpire in mischia prima del termine dell'incantesimo, la creatura subisce 5 danni da freddo. L'incantesimo termina in anticipo se l'incantatore non ha punti ferita temporanei."
+  "descrizione": "Una patina di gelo magico protettivo circonda l'incantatore, che ottiene 5 punti ferita temporanei. Se una creatura colpisce l'incantatore con un tiro per colpire in mischia prima del termine dell'incantesimo, la creatura subisce 5 danni da freddo. L'incantesimo termina in anticipo se l'incantatore non ha punti ferita temporanei.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, sia i punti ferita temporanei sia i danni da freddo aumentano di 5 per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_bacche_benevole",
@@ -99,7 +99,7 @@
   "durata": "concentrazione, fino a 1 minuto",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "L'incantatore benedice fino a tre creature entro gittata. Se un bersaglio effettua un tiro per colpire o un tiro salvezza prima del termine dell'incantesimo, il bersaglio aggiunge a essi 1d4."
+  "descrizione": "L'incantatore benedice fino a tre creature entro gittata. Se un bersaglio effettua un tiro per colpire o un tiro salvezza prima del termine dell'incantesimo, il bersaglio aggiunge a essi 1d4.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, può prendere di mira una creatura aggiuntiva per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_braccia_di_hadar",
@@ -115,7 +115,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Invocando Hadar, dal corpo dell'incantatore erompono dei tentacoli. Ogni creatura in un'emanazione di 3 metri di cui l'incantatore è il punto di origine effettua un tiro salvezza su Forza. Se lo fallisce, il bersaglio subisce 2d6 danni necrotici e non può effettuare reazioni fino all'inizio del proprio turno successivo. Se invece lo supera, subisce soltanto la metà di quei danni."
+  "descrizione": "Invocando Hadar, dal corpo dell'incantatore erompono dei tentacoli. Ogni creatura in un'emanazione di 3 metri di cui l'incantatore è il punto di origine effettua un tiro salvezza su Forza. Se lo fallisce, il bersaglio subisce 2d6 danni necrotici e non può effettuare reazioni fino all'inizio del proprio turno successivo. Se invece lo supera, subisce soltanto la metà di quei danni.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, i danni aumentano di 1d6 per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_caduta_morbida",
@@ -171,7 +171,7 @@
   "durata": "1 ora",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un umanoide entro gittata che l'incantatore è in grado di vedere effettua un tiro salvezza su Saggezza, disponendo di vantaggio se l'incantatore o i suoi alleati stanno combattendo contro di essa. In caso di fallimento, il bersaglio è affascinato fino al termine dell'incantesimo o finché non gli vengono inflitti danni dall'incantatore o i suoi alleati. La creatura affascinata è amichevole nei confronti dell'incantatore. Al termine dell'incantesimo, il bersaglio capirà di essere stato affascinato dall'incantatore."
+  "descrizione": "Un umanoide entro gittata che l'incantatore è in grado di vedere effettua un tiro salvezza su Saggezza, disponendo di vantaggio se l'incantatore o i suoi alleati stanno combattendo contro di essa. In caso di fallimento, il bersaglio è affascinato fino al termine dell'incantesimo o finché non gli vengono inflitti danni dall'incantatore o i suoi alleati. La creatura affascinata è amichevole nei confronti dell'incantatore. Al termine dell'incantesimo, il bersaglio capirà di essere stato affascinato dall'incantatore.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, può prendere di mira un umanoide aggiuntivo per ogni livello di slot oltre il 1°. Gli umanoidi devono trovarsi entro 9 metri l'uno dall'altro quando vengono presi di mira."
  },
  {
   "id": "5e_colpo_intrappolante",
@@ -187,7 +187,7 @@
   "durata": "concentrazione, fino a 1 minuto",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "Quando l'incantatore colpisce il bersaglio, su di esso appare un groviglio di rampicanti. Il bersaglio effettua un tiro salvezza su Forza, disponendo di vantaggio a questo tiro se è una creatura di taglia Grande o superiore. Se lo fallisce, il bersaglio è trattenuto fino al termine dell'incantesimo. Finché è trattenuto, il bersaglio subisce 1d6 danni perforanti all'inizio di ogni suo turno. Il bersaglio o una creatura alla sua portata può usare un'azione per effettuare una prova di Forza (Atletica) contro la CD del tiro salvezza sull'incantesimo. In caso di successo, l'incantesimo termina."
+  "descrizione": "Quando l'incantatore colpisce il bersaglio, su di esso appare un groviglio di rampicanti. Il bersaglio effettua un tiro salvezza su Forza, disponendo di vantaggio a questo tiro se è una creatura di taglia Grande o superiore. Se lo fallisce, il bersaglio è trattenuto fino al termine dell'incantesimo. Finché è trattenuto, il bersaglio subisce 1d6 danni perforanti all'inizio di ogni suo turno. Il bersaglio o una creatura alla sua portata può usare un'azione per effettuare una prova di Forza (Atletica) contro la CD del tiro salvezza sull'incantesimo. In caso di successo, l'incantesimo termina.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, i danni perforanti inflitti al bersaglio trattenuto aumentano di 1d6 per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_coltello_di_ghiaccio",
@@ -205,7 +205,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore crea un frammento di ghiaccio e lo scaglia contro una creatura entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, il bersaglio subisce 1d10 danni perforanti. Che colpisca o manchi il bersaglio, il frammento poi esplode. Il bersaglio e ogni creatura entro 1,5 metri dal punto in cui il ghiaccio è esploso devono superare un tiro salvezza su Destrezza, altrimenti subiscono 2d6 danni da freddo."
+  "descrizione": "L'incantatore crea un frammento di ghiaccio e lo scaglia contro una creatura entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, il bersaglio subisce 1d10 danni perforanti. Che colpisca o manchi il bersaglio, il frammento poi esplode. Il bersaglio e ogni creatura entro 1,5 metri dal punto in cui il ghiaccio è esploso devono superare un tiro salvezza su Destrezza, altrimenti subiscono 2d6 danni da freddo.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, i danni da freddo aumentano di 1d6 per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_comando",
@@ -223,7 +223,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore rivolge una parola di comando a una creatura entro gittata che è in grado di vedere. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti dovrà obbedire al comando nel suo turno successivo. Scegli il comando tra le seguenti opzioni: Avvicinati. Il bersaglio si muove verso l'incantatore seguendo il percorso più breve e diretto, terminando il suo turno se giunge entro 1,5 metri da lui. Fermo. Nel suo turno, il bersaglio non si muove e non effettua alcuna azione o azione bonus. Fuggi. Il bersaglio usa il suo turno per allontanarsi dall'incantatore nel modo più rapido possibile. Lascia. Il bersaglio lascia cadere ciò che stava impugnando, poi termina il suo turno. Prostati. Il bersaglio cade a terra prono e termina il suo turno."
+  "descrizione": "L'incantatore rivolge una parola di comando a una creatura entro gittata che è in grado di vedere. Il bersaglio deve superare un tiro salvezza su Saggezza, altrimenti dovrà obbedire al comando nel suo turno successivo. Scegli il comando tra le seguenti opzioni: Avvicinati. Il bersaglio si muove verso l'incantatore seguendo il percorso più breve e diretto, terminando il suo turno se giunge entro 1,5 metri da lui. Fermo. Nel suo turno, il bersaglio non si muove e non effettua alcuna azione o azione bonus. Fuggi. Il bersaglio usa il suo turno per allontanarsi dall'incantatore nel modo più rapido possibile. Lascia. Il bersaglio lascia cadere ciò che stava impugnando, poi termina il suo turno. Prostati. Il bersaglio cade a terra prono e termina il suo turno.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, può prendere di mira una creatura aggiuntiva per ogni livello di slot oltre il 1°. Le creature devono trovarsi entro 9 metri l'una dall'altra quando vengono prese di mira."
  },
  {
   "id": "5e_comprendere_i_linguaggi",
@@ -259,7 +259,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore esegue una delle seguenti azioni: Creare acqua: L'incantatore crea fino a 45 litri d'acqua pulita in un contenitore aperto entro gittata. In alternativa, l'acqua cade sotto forma di pioggia in un cubo con spigolo di 9 metri entro gittata, estinguendo le fiamme presenti nell'area. Distruggere acqua: L'incantatore distrugge fino a 45 litri d'acqua in un contenitore aperto entro gittata. In alternativa, distrugge la nebbia presente in un cubo con spigolo di 9 metri entro gittata."
+  "descrizione": "L'incantatore esegue una delle seguenti azioni: Creare acqua: L'incantatore crea fino a 45 litri d'acqua pulita in un contenitore aperto entro gittata. In alternativa, l'acqua cade sotto forma di pioggia in un cubo con spigolo di 9 metri entro gittata, estinguendo le fiamme presenti nell'area. Distruggere acqua: L'incantatore distrugge fino a 45 litri d'acqua in un contenitore aperto entro gittata. In alternativa, distrugge la nebbia presente in un cubo con spigolo di 9 metri entro gittata.\n\nA livelli superiori. Se l'incantatore usa uno slot incantesimo di livello superiore al 1°, crea o distrugge 45 litri d'acqua aggiuntivi, oppure le dimensioni del cubo aumentano di 1,5 metri, per ogni livello di slot oltre il 1°."
  },
  {
   "id": "5e_cura_ferite",
@@ -279,7 +279,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una creatura toccata dall'incantatore recupera un numero di punti ferita pari a 2d8 più il modificatore di caratteristica da incantatore dell'incantatore."
+  "descrizione": "Una creatura toccata dall'incantatore recupera un numero di punti ferita pari a 2d8 più il modificatore di caratteristica da incantatore dell'incantatore.\n\nA livelli superiori. La cura aumenta di 2d8 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_dardo_guida",
@@ -295,7 +295,7 @@
   "durata": "1 round",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un lampo di luce sfreccia verso una creatura a scelta dell'incantatore entro gittata. L'incantatore effettua un attacco con incantesimo a distanza contro il bersaglio. Se colpisce, il bersaglio subisce 4d6 danni radiosi e il prossimo tiro per colpire contro di esso prima della fine del prossimo turno dell'incantatore ha vantaggio, grazie alla luce mistica che lo illumina."
+  "descrizione": "Un lampo di luce sfreccia verso una creatura a scelta dell'incantatore entro gittata. L'incantatore effettua un attacco con incantesimo a distanza contro il bersaglio. Se colpisce, il bersaglio subisce 4d6 danni radiosi e il prossimo tiro per colpire contro di esso prima della fine del prossimo turno dell'incantatore ha vantaggio, grazie alla luce mistica che lo illumina.\n\nA livelli superiori. I danni aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_dardo_incantato",
@@ -312,7 +312,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore crea tre dardi lucenti di forza magica. Ogni dardo colpisce una creatura a scelta dell'incantatore, situata entro gittata e che è in grado di vedere. Un dardo infligge 1d4 + 1 danni da forza al suo bersaglio. Tutti i dardi colpiscono simultaneamente e l'incantatore può dirigerli per colpire una o più creature."
+  "descrizione": "L'incantatore crea tre dardi lucenti di forza magica. Ogni dardo colpisce una creatura a scelta dell'incantatore, situata entro gittata e che è in grado di vedere. Un dardo infligge 1d4 + 1 danni da forza al suo bersaglio. Tutti i dardi colpiscono simultaneamente e l'incantatore può dirigerli per colpire una o più creature.\n\nA livelli superiori. L'incantesimo crea un dardo aggiuntivo per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_dardo_stregato",
@@ -330,7 +330,7 @@
   "durata": "concentrazione, fino a 1 minuto",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "Un raggio di energia crepitante sfreccia verso una creatura entro gittata, formando una scarica di fulmini prolungata che intercorre tra l'incantatore e il bersaglio, effettuando un attacco a distanza con incantesimo contro di esso. Se lo colpisce, il bersaglio subisce 2d12 danni da fulmine. In ciascuno dei suoi turni successivi, l'incantatore può usare un'azione bonus per infliggere automaticamente 1d12 danni da fulmine al bersaglio, anche se il primo attacco non è andato a segno. L'incantesimo termina se il bersaglio si porta al di fuori della sua gittata o se beneficia di copertura totale rispetto all'incantatore."
+  "descrizione": "Un raggio di energia crepitante sfreccia verso una creatura entro gittata, formando una scarica di fulmini prolungata che intercorre tra l'incantatore e il bersaglio, effettuando un attacco a distanza con incantesimo contro di esso. Se lo colpisce, il bersaglio subisce 2d12 danni da fulmine. In ciascuno dei suoi turni successivi, l'incantatore può usare un'azione bonus per infliggere automaticamente 1d12 danni da fulmine al bersaglio, anche se il primo attacco non è andato a segno. L'incantesimo termina se il bersaglio si porta al di fuori della sua gittata o se beneficia di copertura totale rispetto all'incantatore.\n\nA livelli superiori. I danni iniziali aumentano di 1d12 per ogni slot di livello superiore al 1°; i danni inflitti nei turni successivi restano 1d12."
  },
  {
   "id": "5e_dardo_tracciante",
@@ -346,7 +346,7 @@
   "durata": "1 round",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore scaglia un lampo di luce verso una creatura entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, esso subisce 4d6 danni radiosi, e il successivo tiro per colpire effettuato contro il bersaglio prima del termine del turno successivo dell'incantatore dispone di vantaggio."
+  "descrizione": "L'incantatore scaglia un lampo di luce verso una creatura entro gittata, effettuando un attacco a distanza con incantesimo contro il bersaglio. Se il colpo va a segno, esso subisce 4d6 danni radiosi, e il successivo tiro per colpire effettuato contro il bersaglio prima del termine del turno successivo dell'incantatore dispone di vantaggio.\n\nA livelli superiori. I danni aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_disco_fluttuante_di_tenser",
@@ -395,7 +395,7 @@
   "durata": "concentrazione, fino a 1 minuto",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "Una creatura consenziente toccata dall'incantatore è animata da grande coraggio. Fino al termine dell'incantesimo, la creatura è immune alla condizione spaventato e all'inizio di ogni suo turno ottiene una quantità di punti ferita temporanei pari al modificatore di caratteristica da incantatore dell'incantatore."
+  "descrizione": "Una creatura consenziente toccata dall'incantatore è animata da grande coraggio. Fino al termine dell'incantesimo, la creatura è immune alla condizione spaventato e all'inizio di ogni suo turno ottiene una quantità di punti ferita temporanei pari al modificatore di caratteristica da incantatore dell'incantatore.\n\nA livelli superiori. L'incantatore può bersagliare una creatura aggiuntiva per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_favore_divino",
@@ -428,7 +428,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore sceglie un tipo di danno tra acido, freddo, fulmine, fuoco, tuono o veleno e scaglia un globo di energia contro un bersaglio. Attacco a distanza con incantesimo: se colpisce, 3d8 danni del tipo scelto. Se ottiene lo stesso risultato su due o più d8, il globo schizza verso un altro bersaglio entro 9 m, con un nuovo tiro per colpire e nuovi danni. Utilizzo di uno slot incantesimo di livello superiore: I danni aumentano di 1d8 per ogni slot di livello superiore al 1°. Il globo può schizzare verso un altro bersaglio un numero massimo di volte pari al livello dello slot incantesimo consumato, ed è possibile bersagliare una creatura soltanto una volta per ogni lancio di questo incantesimo."
+  "descrizione": "L'incantatore sceglie un tipo di danno tra acido, freddo, fulmine, fuoco, tuono o veleno e scaglia un globo di energia contro un bersaglio. Attacco a distanza con incantesimo: se colpisce, 3d8 danni del tipo scelto. Se ottiene lo stesso risultato su due o più d8, il globo schizza verso un altro bersaglio entro 9 m, con un nuovo tiro per colpire e nuovi danni. Utilizzo di uno slot incantesimo di livello superiore: I danni aumentano di 1d8 per ogni slot di livello superiore al 1°. Il globo può schizzare verso un altro bersaglio un numero massimo di volte pari al livello dello slot incantesimo consumato, ed è possibile bersagliare una creatura soltanto una volta per ogni lancio di questo incantesimo.\n\nA livelli superiori. I danni aumentano di 1d8 per ogni slot di livello superiore al 1°. Il globo può schizzare verso un altro bersaglio un numero massimo di volte pari al livello dello slot consumato, e una creatura può essere bersagliata una sola volta per ogni lancio dell'incantesimo."
  },
  {
   "id": "5e_identificare",
@@ -538,7 +538,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una creatura toccata effettua un tiro salvezza su Costituzione, subendo 2d10 danni necrotici in caso di fallimento, metà in caso di successo."
+  "descrizione": "Una creatura toccata effettua un tiro salvezza su Costituzione, subendo 2d10 danni necrotici in caso di fallimento, metà in caso di successo.\n\nA livelli superiori. I danni aumentano di 1d10 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_intimorire_infernale",
@@ -554,7 +554,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Quando subisce danni da una creatura visibile entro 18 m, l'incantatore la avvolge in fiamme verdi. La creatura effettua un tiro salvezza su Destrezza, subendo 2d10 danni da fuoco in caso di fallimento, metà in caso di successo."
+  "descrizione": "Quando subisce danni da una creatura visibile entro 18 m, l'incantatore la avvolge in fiamme verdi. La creatura effettua un tiro salvezza su Destrezza, subendo 2d10 danni da fuoco in caso di fallimento, metà in caso di successo.\n\nA livelli superiori. I danni aumentano di 1d10 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_intralciare",
@@ -605,7 +605,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un velo di fiamme si propaga dall'incantatore in un cono di 4,5 m. Ogni creatura nel cono effettua un tiro salvezza su Destrezza: 3d6 danni da fuoco in caso di fallimento, metà in caso di successo. Oggetti infiammabili non indossati/trasportati bruciano."
+  "descrizione": "Un velo di fiamme si propaga dall'incantatore in un cono di 4,5 m. Ogni creatura nel cono effettua un tiro salvezza su Destrezza: 3d6 danni da fuoco in caso di fallimento, metà in caso di successo. Oggetti infiammabili non indossati/trasportati bruciano.\n\nA livelli superiori. I danni aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_marchio_del_cacciatore",
@@ -621,7 +621,7 @@
   "durata": "concentrazione, fino a 1 ora",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "L'incantatore marchia una creatura visibile come sua preda. Infligge 1d6 danni da forza extra quando la colpisce. Ha vantaggio a prove di Saggezza (Percezione/Sopravvivenza) per trovarla. Se il bersaglio scende a 0 PF, può spostare il marchio su un'altra creatura visibile con azione bonus."
+  "descrizione": "L'incantatore marchia una creatura visibile come sua preda. Infligge 1d6 danni da forza extra quando la colpisce. Ha vantaggio a prove di Saggezza (Percezione/Sopravvivenza) per trovarla. Se il bersaglio scende a 0 PF, può spostare il marchio su un'altra creatura visibile con azione bonus.\n\nA livelli superiori. La concentrazione può durare più a lungo con uno slot di 3° o 4° livello (fino a 8 ore) o di 5° livello o superiore (fino a 24 ore)."
  },
  {
   "id": "5e_nube_di_nebbia",
@@ -640,7 +640,7 @@
   "durata": "concentrazione, fino a 1 ora",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "L'incantatore genera una sfera di nebbia del raggio di 6 m centrata su un punto. L'area è pesantemente oscurata. Dispersa da vento forte."
+  "descrizione": "L'incantatore genera una sfera di nebbia del raggio di 6 m centrata su un punto. L'area è pesantemente oscurata. Dispersa da vento forte.\n\nA livelli superiori. Il raggio della sfera aumenta di 6 metri per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_onda_tonante",
@@ -659,7 +659,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Un'ondata di energia tonante in un cubo di 4,5 m dall'incantatore. Creature: tiro salvezza Costituzione. Fallimento: 2d8 danni tuono e spinte 3 m. Successo: metà danni. Oggetti non fissati nel cubo vengono spinti 3 m. Boato tonante udibile entro 90 m."
+  "descrizione": "Un'ondata di energia tonante in un cubo di 4,5 m dall'incantatore. Creature: tiro salvezza Costituzione. Fallimento: 2d8 danni tuono e spinte 3 m. Successo: metà danni. Oggetti non fissati nel cubo vengono spinti 3 m. Boato tonante udibile entro 90 m.\n\nA livelli superiori. I danni aumentano di 1d8 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_parlare_con_gli_animali",
@@ -696,7 +696,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una creatura scelta dall'incantatore entro gittata e visibile recupera 2d4 + modificatore di caratteristica da incantatore PF."
+  "descrizione": "Una creatura scelta dall'incantatore entro gittata e visibile recupera 2d4 + modificatore di caratteristica da incantatore PF.\n\nA livelli superiori. La cura aumenta di 2d4 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_passo_veloce",
@@ -715,7 +715,7 @@
   "durata": "1 ora",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore tocca una creatura, la cui velocità aumenta di 3 m per la durata."
+  "descrizione": "L'incantatore tocca una creatura, la cui velocità aumenta di 3 m per la durata.\n\nA livelli superiori. L'incantatore può bersagliare una creatura aggiuntiva per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_protezione_dal_bene_e_dal_male",
@@ -751,7 +751,7 @@
   "durata": "1 minuto",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. L'attacco infligge 1d6 danni necrotici extra. Il bersaglio deve superare un tiro salvezza su Saggezza o essere spaventato. Alla fine di ogni suo turno, ripete il tiro; se superato, l'incantesimo termina."
+  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. L'attacco infligge 1d6 danni necrotici extra. Il bersaglio deve superare un tiro salvezza su Saggezza o essere spaventato. Alla fine di ogni suo turno, ripete il tiro; se superato, l'incantesimo termina.\n\nA livelli superiori. I danni necrotici extra aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_punizione_divina",
@@ -767,7 +767,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 2d8 danni radiosi extra. I danni aumentano di 1d8 se il bersaglio è un immondo o non morto."
+  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 2d8 danni radiosi extra. I danni aumentano di 1d8 se il bersaglio è un immondo o non morto.\n\nA livelli superiori. I danni aumentano di 1d8 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_punizione_incandescente",
@@ -783,7 +783,7 @@
   "durata": "1 minuto",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 1d6 danni da fuoco extra. All'inizio di ogni suo turno, subisce 1d6 danni da fuoco e effettua un tiro salvezza su Costituzione: successo termina l'incantesimo."
+  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il bersaglio subisce 1d6 danni da fuoco extra. All'inizio di ogni suo turno, subisce 1d6 danni da fuoco e effettua un tiro salvezza su Costituzione: successo termina l'incantesimo.\n\nA livelli superiori. Tutti i danni dell'incantesimo, sia quelli iniziali sia quelli all'inizio di ogni turno del bersaglio, aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_punizione_tonante",
@@ -799,7 +799,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il colpo risuona di un rombo tonante udibile entro 90 m. Il bersaglio subisce 2d6 danni da tuono extra e deve superare un tiro salvezza su Forza o essere spinto 3 m e cadere prono."
+  "descrizione": "Attivato subito dopo aver colpito con un'arma da mischia o colpo senz'armi. Il colpo risuona di un rombo tonante udibile entro 90 m. Il bersaglio subisce 2d6 danni da tuono extra e deve superare un tiro salvezza su Forza o essere spinto 3 m e cadere prono.\n\nA livelli superiori. I danni extra aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_purificare_cibo_e_bevande",
@@ -833,7 +833,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attivato subito dopo aver colpito con un'arma a distanza. Una raffica di spine si sprigiona dall'arma. Il bersaglio e ogni creatura entro 1,5 m da esso effettuano un tiro salvezza su Destrezza: 1d10 danni perforanti, metà successo."
+  "descrizione": "Attivato subito dopo aver colpito con un'arma a distanza. Una raffica di spine si sprigiona dall'arma. Il bersaglio e ogni creatura entro 1,5 m da esso effettuano un tiro salvezza su Destrezza: 1d10 danni perforanti, metà successo.\n\nA livelli superiori. I danni aumentano di 1d10 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_raggio_di_infermita",
@@ -850,7 +850,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Attacco a distanza con incantesimo. Se colpisce: 2d8 danni da veleno e bersaglio avvelenato fino al termine del turno successivo dell'incantatore."
+  "descrizione": "Attacco a distanza con incantesimo. Se colpisce: 2d8 danni da veleno e bersaglio avvelenato fino al termine del turno successivo dell'incantatore.\n\nA livelli superiori. I danni aumentano di 1d8 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_risata_incontenibile_di_tasha",
@@ -887,7 +887,7 @@
   "durata": "1 minuto",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore tocca una creatura consenziente. In ogni suo turno, può saltare fino a 9 m usando 3 m di movimento."
+  "descrizione": "L'incantatore tocca una creatura consenziente. In ogni suo turno, può saltare fino a 9 m usando 3 m di movimento.\n\nA livelli superiori. L'incantatore può bersagliare una creatura aggiuntiva per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_santuario",
@@ -991,7 +991,7 @@
   "durata": "1 minuto",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore fa sprofondare le creature in un sonno magico. Tira 5d8: il totale è il numero di punti ferita di creature che l'incantesimo può influenzare. Le creature entro 6 metri da un punto scelto entro gittata sono influenzate in ordine crescente di punti ferita attuali (ignorando quelle prive di sensi), finché il totale non si esaurisce. Ogni creatura influenzata cade priva di sensi finché l'incantesimo termina, subisce danni o qualcuno la scuote o la schiaffeggia per svegliarla. Non morti e creature immuni all'affascinamento non sono influenzati."
+  "descrizione": "L'incantatore fa sprofondare le creature in un sonno magico. Tira 5d8: il totale è il numero di punti ferita di creature che l'incantesimo può influenzare. Le creature entro 6 metri da un punto scelto entro gittata sono influenzate in ordine crescente di punti ferita attuali (ignorando quelle prive di sensi), finché il totale non si esaurisce. Ogni creatura influenzata cade priva di sensi finché l'incantesimo termina, subisce danni o qualcuno la scuote o la schiaffeggia per svegliarla. Non morti e creature immuni all'affascinamento non sono influenzati.\n\nA livelli superiori. Il totale dei dadi tirati aumenta di 2d8 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_sortilegio",
@@ -1007,7 +1007,7 @@
   "durata": "concentrazione, fino a 1 ora",
   "concentrazione": true,
   "rituale": false,
-  "descrizione": "Maledice una creatura visibile. Infligge 1d6 danni necrotici extra quando la colpisce. Sceglie una caratteristica: il bersaglio ha svantaggio alle prove con quella caratteristica. Se il bersaglio scende a 0 PF, può maledire un'altra creatura con azione bonus."
+  "descrizione": "Maledice una creatura visibile. Infligge 1d6 danni necrotici extra quando la colpisce. Sceglie una caratteristica: il bersaglio ha svantaggio alle prove con quella caratteristica. Se il bersaglio scende a 0 PF, può maledire un'altra creatura con azione bonus.\n\nA livelli superiori. La concentrazione può durare più a lungo con uno slot di 2° livello (fino a 4 ore), di 3° o 4° livello (fino a 8 ore) o di 5° livello o superiore (fino a 24 ore)."
  },
  {
   "id": "5e_spruzzo_colorato",
@@ -1041,7 +1041,7 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "Una creatura visibile sente una melodia dissonante. Tiro salvezza Saggezza: fallimento = 3d6 danni psichici e deve usare la reazione per muoversi fin dove la velocità consente (via più sicura); successo = metà danni."
+  "descrizione": "Una creatura visibile sente una melodia dissonante. Tiro salvezza Saggezza: fallimento = 3d6 danni psichici e deve usare la reazione per muoversi fin dove la velocità consente (via più sicura); successo = metà danni.\n\nA livelli superiori. I danni aumentano di 1d6 per ogni slot di livello superiore al 1°."
  },
  {
   "id": "5e_trova_famiglio",
@@ -1091,6 +1091,6 @@
   "durata": "istantanea",
   "concentrazione": false,
   "rituale": false,
-  "descrizione": "L'incantatore ottiene 2d4 + 4 PF temporanei."
+  "descrizione": "L'incantatore ottiene 2d4 + 4 PF temporanei.\n\nA livelli superiori. L'incantatore ottiene 5 punti ferita temporanei aggiuntivi per ogni slot di livello superiore al 1°."
  }
 ]
