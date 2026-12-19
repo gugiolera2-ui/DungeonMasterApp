@@ -3,113 +3,69 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121212">
-  <meta name="description" content="Strumento per Dungeon Master: mostri, incantesimi, combattimento, party ed esperienza.">
-  <title>DM Assistant</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1a1a1a">
+  <meta name="description" content="Tavolo Arcano: strumento da tavolo per D&D 5e. Master e personaggio in un'unica app: mostri, incantesimi, incontri, combattimento e grimorio.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tavolo Arcano">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <title>Tavolo Arcano — D&amp;D 5e</title>
 </head>
 <body>
   <header class="app-header">
-    <h1>🐉 DM Assistant</h1>
-    <label class="edition-picker">
-      <span class="sr-only">Edizione</span>
-      <select id="edition-filter">
-        <option value="3.5">D&amp;D 3.5</option>
-        <option value="5e">D&amp;D 5e</option>
-      </select>
-    </label>
+    <div class="header-top">
+      <div>
+        <h1>🐉 Tavolo Arcano</h1>
+        <p id="header-subtitle" class="muted"></p>
+      </div>
+      <div class="header-actions">
+        <span id="quick-stats" class="quick-stats"></span>
+        <button type="button" id="settings-btn" class="btn btn-ghost"
+                aria-label="Impostazioni, profili e backup">⚙️</button>
+      </div>
+    </div>
+    <div class="mode-row">
+      <div class="mode-toggle" role="group" aria-label="Modalità">
+        <button type="button" data-mode="master">🎲 Master</button>
+        <button type="button" data-mode="character">🧙 Personaggio</button>
+      </div>
+      <label class="profile-picker">
+        <span id="profile-label">Campagna</span>
+        <select id="profile-select" aria-label="Profilo attivo"></select>
+      </label>
+    </div>
+    <div id="slot-tracker" class="slot-tracker" aria-label="Slot incantesimi"></div>
+    <p id="concentration-banner" class="concentration" hidden></p>
   </header>
 
+  <nav id="tab-nav" class="tab-nav" aria-label="Sezioni"></nav>
+
   <main>
-    <p id="data-warning" class="warning" hidden></p>
-
-    <!-- Ricerca -->
-    <section id="section-search" class="tab-panel" aria-label="Ricerca">
-      <div class="card search-card">
-        <input id="search-bar" type="search" autocomplete="off"
-               placeholder="Cerca mostro, incantesimo, scuola, classe…"
-               aria-label="Cerca mostro o incantesimo">
-        <div class="segmented" role="group" aria-label="Tipo di risultati">
-          <button type="button" data-type-filter="all" class="active">Tutti</button>
-          <button type="button" data-type-filter="monster">Mostri</button>
-          <button type="button" data-type-filter="spell">Incantesimi</button>
-        </div>
-      </div>
-      <div id="results-list" aria-live="polite">
-        <p class="empty">Caricamento database…</p>
-      </div>
-    </section>
-
-    <!-- Combattimento -->
-    <section id="section-combat" class="tab-panel" aria-label="Combattimento" hidden>
-      <div class="card">
-        <div class="row-between">
-          <h2>⚔️ Combattimento</h2>
-          <span id="round-label" class="badge"></span>
-        </div>
-        <p id="xp-display" class="xp-display"></p>
-        <div class="button-grid">
-          <button type="button" id="add-party-btn" class="btn btn-teal">👥 Aggiungi PG attivi</button>
-          <button type="button" id="roll-initiative-btn" class="btn btn-purple">🎲 Tira iniziativa</button>
-          <button type="button" id="next-turn-btn" class="btn btn-purple">▶️ Turno successivo</button>
-          <button type="button" id="assign-xp-btn" class="btn btn-gold">💰 Assegna XP</button>
-          <button type="button" id="reset-combat-btn" class="btn btn-danger">🔥 Reset mostri</button>
-        </div>
-      </div>
-      <div id="combat-list"></div>
-
-      <div class="card">
-        <div class="row-between">
-          <h3>📜 Diario di sessione</h3>
-          <button type="button" id="clear-log-btn" class="btn btn-small btn-ghost">Cancella</button>
-        </div>
-        <div id="session-log" class="session-log"></div>
-      </div>
-    </section>
-
-    <!-- Party -->
-    <section id="section-pg" class="tab-panel" aria-label="Personaggi" hidden>
-      <div class="card">
-        <div class="row-between">
-          <h2>🛡️ Personaggi</h2>
-          <span id="party-xp" class="xp-display"></span>
-        </div>
-        <p id="party-summary" class="muted"></p>
-        <form id="add-pg-form" class="add-pg-form">
-          <input id="new-pg-name" type="text" maxlength="60" autocomplete="off"
-                 placeholder="Nome del nuovo eroe" aria-label="Nome del nuovo eroe">
-          <button type="submit" class="btn btn-teal">+ Nuovo PG</button>
-        </form>
-      </div>
-      <div id="party-list"></div>
+    <p id="notice" class="notice" hidden></p>
+    <section id="view" aria-live="polite">
+      <p class="empty">Caricamento database…</p>
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Sezioni">
-    <button type="button" data-tab="search" class="active">🔍<span>Cerca</span></button>
-    <button type="button" data-tab="combat">⚔️<span>Combat</span></button>
-    <button type="button" data-tab="pg">🛡️<span>PG</span></button>
-  </nav>
-
-  <!-- Scheda dettaglio mostro/incantesimo -->
   <dialog id="detail-dialog" class="dialog">
     <button type="button" class="dialog-close" data-close aria-label="Chiudi">×</button>
     <div id="detail-content"></div>
   </dialog>
 
-  <!-- Scelta dei PG a cui assegnare gli XP -->
-  <dialog id="xp-dialog" class="dialog">
+  <dialog id="cast-dialog" class="dialog">
     <button type="button" class="dialog-close" data-close aria-label="Chiudi">×</button>
-    <h3>🏆 Assegna XP</h3>
-    <p id="xp-dialog-summary"></p>
-    <div id="xp-dialog-list"></div>
-    <div class="button-grid">
-      <button type="button" id="xp-confirm-btn" class="btn btn-purple">Assegna ai selezionati</button>
-      <button type="button" class="btn btn-ghost" data-close>Annulla</button>
-    </div>
+    <div id="cast-content"></div>
   </dialog>
+
+  <dialog id="settings-dialog" class="dialog">
+    <button type="button" class="dialog-close" data-close aria-label="Chiudi">×</button>
+    <div id="settings-content"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

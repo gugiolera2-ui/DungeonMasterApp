@@ -1,681 +1,1608 @@
-// DM Assistant — interfaccia.
-// Tutta la logica di regole sta in core/rules.js, lo stato e la sua
-// persistenza in core/state.js, il caricamento dati in core/data.js.
-// Qui restano solo rendering e gestione degli eventi (delegati, niente
-// funzioni globali né onclick inline).
+// Tavolo Arcano — interfaccia unica Master + Personaggio (D&D 5e).
+// Regole in core/rules.js, stato/profili/migrazioni in core/state.js,
+// database in core/data.js. Rendering con eventi delegati.
 
 import {
-  ABILITIES, ABILITY_LABELS, armorClass, clamp, formatCr, formatMod,
-  maxHp, rollInitiative, rollMonsterHp, splitXp, xpForCr,
+  ABILITIES, ABILITY_LABELS, ABILITY_NAMES, CLASSES, CONDITIONS,
+  abilityMod, armorClass, clamp, concentrationDc, durationRounds,
+  evaluateEncounter, formatCr, listDefinitions, maxCantrips, maxHp,
+  maxPrepared, primaryAbility, proficiencyBonus, resourceDefinitions,
+  rollInitiative, rollMonsterHp, slotMaximums, spellAttackBonus,
+  spellSaveDc, splitXp, xpForCr,
 } from './core/rules.js';
-import { addLog, loadState, newId, sanitizePg, saveState } from './core/state.js';
-import { loadDatabase, searchDatabase } from './core/data.js';
+import {
+  THEMES, defaultCampaign, defaultCharacter, exportState, importState,
+  loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
+} from './core/state.js';
+import {
+  SCHOOL_ICONS, loadDatabase, searchMonsters, searchSpells,
+} from './core/data.js';
 
-const state = loadState();
-let database = { monsters: [], spells: [] };
-const ui = { tab: 'search', typeFilter: 'all', query: '' };
+let state = loadState();
+let monsters = [];
+let spells = [];
+let monstersById = new Map();
+let spellsById = new Map();
+
+const ui = {
+  tab: state.mode === 'character' ? 'cast' : 'search',
+  masterQuery: '', masterKind: 'monsters', monsterType: 'all', maxCr: '',
+  spellFilters: {
+    query: '', levels: [], className: 'all', school: 'all',
+    onlyPrepared: false, onlyFavorites: false,
+    onlyRitual: false, onlyConcentration: false,
+  },
+};
 
 const $ = (selector) => document.querySelector(selector);
 const els = {
-  warning: $('#data-warning'),
-  edition: $('#edition-filter'),
-  searchBar: $('#search-bar'),
-  results: $('#results-list'),
-  combatList: $('#combat-list'),
-  roundLabel: $('#round-label'),
-  xpDisplay: $('#xp-display'),
-  sessionLog: $('#session-log'),
-  partyList: $('#party-list'),
-  partySummary: $('#party-summary'),
-  partyXp: $('#party-xp'),
-  detailDialog: $('#detail-dialog'),
-  detailContent: $('#detail-content'),
-  xpDialog: $('#xp-dialog'),
-  xpSummary: $('#xp-dialog-summary'),
-  xpList: $('#xp-dialog-list'),
+  view: $('#view'), notice: $('#notice'), subtitle: $('#header-subtitle'),
+  quickStats: $('#quick-stats'), slotTracker: $('#slot-tracker'),
+  concentration: $('#concentration-banner'), tabNav: $('#tab-nav'),
+  profileSelect: $('#profile-select'), profileLabel: $('#profile-label'),
+  detailDialog: $('#detail-dialog'), detailContent: $('#detail-content'),
+  castDialog: $('#cast-dialog'), castContent: $('#cast-content'),
+  settingsDialog: $('#settings-dialog'), settingsContent: $('#settings-content'),
+  toast: $('#toast'),
 };
+
+const campaign = () => state.campaigns.find((c) => c.id === state.activeCampaignId)
+  ?? state.campaigns[0];
+const character = () => state.characters.find((c) => c.id === state.activeCharacterId)
+  ?? state.characters[0];
+const partyCharacters = () => campaign().partyIds
+  .map((id) => state.characters.find((c) => c.id === id)).filter(Boolean);
 
 function esc(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
-
+const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
+const cssEscape = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
 function persist() { saveState(state); }
-function log(text) { addLog(state, text); }
 
-let noticeTimer;
+let toastTimer;
+function toast(message, isError = false) {
+  els.toast.textContent = message;
+  els.toast.className = `toast${isError ? ' error' : ''}`;
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3000);
+}
 function showNotice(text) {
-  els.warning.textContent = text;
-  els.warning.hidden = false;
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { els.warning.hidden = true; }, 4500);
+  els.notice.textContent = text;
+  els.notice.hidden = false;
+}
+function logEvent(text) {
+  campaign().log = [text, ...campaign().log].slice(0, 50);
 }
 
-/* ---------------- Navigazione ---------------- */
+/* ---------------- Tema, intestazione, navigazione ---------------- */
 
-function switchTab(tab) {
-  ui.tab = tab;
-  for (const name of ['search', 'combat', 'pg']) {
-    $(`#section-${name}`).hidden = name !== tab;
+const THEME_LABELS = {
+  steampunk: '⚙️ Steampunk', bosco: '🌲 Bosco', drago: '🩸 Drago',
+  ghiaccio: '❄️ Ghiaccio', pergamena: '📜 Pergamena',
+};
+function applyTheme() {
+  if (state.theme === 'steampunk') document.body.removeAttribute('data-theme');
+  else document.body.dataset.theme = state.theme;
+}
+
+const TABS = {
+  master: [
+    ['search', '🔍 Cerca'], ['encounter', '🧩 Incontro'],
+    ['combat', '⚔️ Combat'], ['party', '🛡️ Gruppo'],
+  ],
+  character: [
+    ['cast', '⚔️ Lancio'], ['archive', '📚 Archivio'],
+    ['slots', '📊 Slot'], ['sheet', '🧙 Scheda'],
+  ],
+};
+
+function renderHeader() {
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.mode === state.mode);
+  });
+  const isMaster = state.mode === 'master';
+  els.profileLabel.textContent = isMaster ? 'Campagna' : 'Personaggio';
+  const profiles = isMaster ? state.campaigns : state.characters;
+  const activeId = isMaster ? state.activeCampaignId : state.activeCharacterId;
+  els.profileSelect.innerHTML = profiles.map((p) =>
+    `<option value="${esc(p.id)}" ${p.id === activeId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+
+  if (isMaster) {
+    const c = campaign();
+    els.subtitle.textContent = `${c.name} · gruppo di ${partyCharacters().length}`;
+    els.quickStats.textContent = `⭐ ${c.xpPool} XP`;
+    els.slotTracker.innerHTML = '';
+    els.concentration.hidden = true;
+  } else {
+    const c = character();
+    els.subtitle.textContent = `${c.name} · ${c.class} di livello ${c.level}`;
+    els.quickStats.textContent = `CD ${spellSaveDc(c)} · ATK +${spellAttackBonus(c)}`;
+    const maximums = slotMaximums(c);
+    els.slotTracker.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1)
+      .filter((level) => maximums[level] > 0)
+      .map((level) => {
+        const available = maximums[level] - c.slotsUsed[level];
+        const orbs = Array.from({ length: maximums[level] }, (_, i) =>
+          `<span class="orb ${i < available ? 'charged' : ''}"></span>`).join('');
+        return `<span class="slot-row"><span>Liv. ${level}</span>${orbs}</span>`;
+      }).join('');
+    const concentrationSpell = spellsById.get(state.concentration[c.id]);
+    els.concentration.hidden = !concentrationSpell;
+    if (concentrationSpell) {
+      els.concentration.innerHTML = `
+        <span>🎯 Concentrazione: <b>${esc(concentrationSpell.nome)}</b></span>
+        <button type="button" class="btn btn-small btn-ghost"
+                data-action="end-concentration">Termina</button>`;
+    }
   }
-  document.querySelectorAll('[data-tab]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.tab === tab);
-  });
+  els.tabNav.innerHTML = TABS[state.mode].map(([tab, label]) =>
+    `<button type="button" data-tab="${tab}" class="${ui.tab === tab ? 'active' : ''}">${label}</button>`).join('');
 }
 
-document.querySelector('.bottom-nav').addEventListener('click', (event) => {
-  const button = event.target.closest('[data-tab]');
-  if (button) switchTab(button.dataset.tab);
-});
-
-els.edition.value = state.edition;
-els.edition.addEventListener('change', () => {
-  state.edition = els.edition.value;
+function switchMode(mode) {
+  state.mode = mode;
+  ui.tab = mode === 'master' ? 'search' : 'cast';
   persist();
-  renderSearch();
+  renderAll();
+}
+document.querySelector('.mode-toggle').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-mode]');
+  if (button) switchMode(button.dataset.mode);
 });
-
-/* ---------------- Ricerca ---------------- */
-
-els.searchBar.addEventListener('input', () => {
-  ui.query = els.searchBar.value;
-  renderSearch();
+els.profileSelect.addEventListener('change', () => {
+  if (state.mode === 'master') state.activeCampaignId = els.profileSelect.value;
+  else state.activeCharacterId = els.profileSelect.value;
+  persist();
+  renderAll();
 });
-
-document.querySelector('.segmented').addEventListener('click', (event) => {
-  const button = event.target.closest('[data-type-filter]');
+els.tabNav.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-tab]');
   if (!button) return;
-  ui.typeFilter = button.dataset.typeFilter;
-  document.querySelectorAll('[data-type-filter]').forEach((b) => {
-    b.classList.toggle('active', b === button);
-  });
-  renderSearch();
+  ui.tab = button.dataset.tab;
+  renderAll();
 });
+els.concentration.addEventListener('click', (event) => {
+  if (!event.target.closest('[data-action="end-concentration"]')) return;
+  delete state.concentration[character().id];
+  persist();
+  renderHeader();
+  toast('Concentrazione terminata');
+});
+
+function renderAll() {
+  applyTheme();
+  renderHeader();
+  const renderers = {
+    search: renderSearch, encounter: renderEncounter,
+    combat: renderCombat, party: renderParty,
+    cast: renderCast, archive: renderArchive,
+    slots: renderSlots, sheet: renderSheet,
+  };
+  els.view.innerHTML = renderers[ui.tab]();
+  if (ui.tab === 'search') renderSearchResults();
+  if (ui.tab === 'archive') renderArchiveResults();
+}
+
+/* ---------------- Master: ricerca ---------------- */
+
+function monsterCard(monster) {
+  return `
+  <article class="card monster-card">
+    <div class="card-head">
+      <h3>${esc(monster.name)}</h3>
+      <span class="tag">GS ${formatCr(monster.cr)} · ${monster.xp ?? xpForCr(monster.cr)} XP</span>
+    </div>
+    <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
+    <div class="meta">
+      <span>❤️ ${monster.hp} PF</span><span>🛡️ CA ${monster.ac}</span>
+      ${monster.spellcasting ? '<span>🔮 incantatore</span>' : ''}
+    </div>
+    <div class="card-actions">
+      <button type="button" class="btn btn-small" data-action="monster-detail" data-id="${esc(monster.id)}">Scheda</button>
+      <button type="button" class="btn btn-small" data-action="encounter-add" data-id="${esc(monster.id)}">+ Incontro</button>
+      <button type="button" class="btn btn-small btn-primary" data-action="combat-add-monster" data-id="${esc(monster.id)}">+ Combat</button>
+    </div>
+  </article>`;
+}
+
+function spellCard(spell, contextCharacter) {
+  const prepared = contextCharacter?.preparedSpells.includes(spell.id);
+  const favorite = contextCharacter?.favoriteSpells.includes(spell.id);
+  return `
+  <article class="card">
+    <div class="card-head">
+      <h3>${SCHOOL_ICONS[spell.scuola] ?? '✨'} ${esc(spell.nome)}</h3>
+      <span class="tag">${spell.livello === 0 ? 'Trucchetto' : `Liv. ${spell.livello}`}</span>
+    </div>
+    <p class="muted">${esc(spell.scuola)} · ${esc(spell.tempoLancio)} · ${esc(spell.gittata)}</p>
+    <div class="meta">
+      ${spell.concentrazione ? '<span>🎯 Concentrazione</span>' : ''}
+      ${spell.rituale ? '<span>🕯️ Rituale</span>' : ''}
+      <span>⏳ ${esc(spell.durata)}</span>
+    </div>
+    <div class="card-actions">
+      <button type="button" class="btn btn-small" data-action="spell-detail" data-id="${esc(spell.id)}">Dettagli</button>
+      ${contextCharacter ? `
+      <button type="button" class="btn btn-small ${prepared ? 'btn-primary' : ''}"
+              data-action="toggle-prepared" data-id="${esc(spell.id)}">${prepared ? '⭐ Preparato' : '☆ Prepara'}</button>
+      <button type="button" class="btn btn-small" data-action="toggle-favorite" data-id="${esc(spell.id)}">${favorite ? '❤️' : '🤍'}</button>
+      <button type="button" class="btn btn-small btn-primary" data-action="cast-spell" data-id="${esc(spell.id)}">Lancia</button>` : ''}
+    </div>
+  </article>`;
+}
 
 function renderSearch() {
-  const { monsters, spells } = searchDatabase(database, {
-    edition: state.edition, type: ui.typeFilter, query: ui.query,
-  });
-  if (!monsters.length && !spells.length) {
-    els.results.innerHTML = '<p class="empty">Nessun risultato. Prova con un altro termine.</p>';
-    return;
-  }
-  const monsterCards = monsters.map((m) => `
-    <button type="button" class="result-card" data-detail="monster" data-id="${esc(m.id)}">
-      <span><b>${esc(m.name)}</b>
-        <span class="meta">${esc([m.type, m.subtype].filter(Boolean).join(' · '))}
-        · PF ${esc(m.hp)} · CA ${esc(m.ac)}</span></span>
-      <span class="badge">GS ${esc(formatCr(m.cr))}</span>
-    </button>`).join('');
-  const spellCards = spells.map((s) => `
-    <button type="button" class="result-card spell" data-detail="spell" data-id="${esc(s.id)}">
-      <span><b>${esc(s.name)}</b>
-        <span class="meta">${esc(s.school)} · ${esc(s.casting_time)}</span></span>
-      <span class="badge">Liv. ${esc(s.level)}</span>
-    </button>`).join('');
-  els.results.innerHTML = `
-    ${monsters.length ? `<h3 class="results-heading">🐉 Mostri (${monsters.length})</h3>${monsterCards}` : ''}
-    ${spells.length ? `<h3 class="results-heading spells">✨ Incantesimi (${spells.length})</h3>${spellCards}` : ''}`;
-}
-
-els.results.addEventListener('click', (event) => {
-  const card = event.target.closest('[data-detail]');
-  if (card) openDetail(card.dataset.detail, card.dataset.id);
-});
-
-/* ---------------- Scheda dettaglio ---------------- */
-
-function detailRows(rows) {
-  const present = rows.filter(([, value]) => value !== undefined && value !== null && value !== '');
-  if (!present.length) return '';
-  return `<div class="detail-grid">${present.map(([label, value]) =>
-    `<div><b>${esc(label)}:</b> ${esc(value)}</div>`).join('')}</div>`;
-}
-
-function listText(value) {
-  if (!value) return '';
-  return Array.isArray(value) ? value.join(', ') : String(value);
-}
-
-function abilityTable(abilities) {
-  if (!abilities) return '';
-  return `<div class="ability-table">${ABILITIES.map((ability) => `
-    <div>
-      <div class="label">${ABILITY_LABELS[ability]}</div>
-      <div class="score">${esc(abilities[ability] ?? '—')}</div>
-      <div class="mod">${abilities[ability] === undefined ? '' : formatMod(abilities[ability])}</div>
-    </div>`).join('')}</div>`;
-}
-
-function namedEntries(title, entries, describe) {
-  if (!Array.isArray(entries) || !entries.length) return '';
-  const items = entries.map((entry) => {
-    if (typeof entry === 'string') return `<p>${esc(entry)}</p>`;
-    return `<p><b>${esc(entry.name)}.</b> ${esc(describe(entry))}</p>`;
-  }).join('');
-  return `<div class="detail-section"><h4>${esc(title)}</h4>${items}</div>`;
-}
-
-function monsterDetail(m) {
-  const saves = m.saves
-    ? `Tempra ${m.saves.fort}, Riflessi ${m.saves.ref}, Volontà ${m.saves.will}`
-    : Object.entries(m.saving_throws ?? {})
-      .map(([k, v]) => `${ABILITY_LABELS[k] ?? k} ${v}`).join(', ');
+  const types = [...new Set(monsters.map((m) => m.type))].sort();
   return `
-    <h3>🐉 ${esc(m.name)}</h3>
-    <p class="muted">${esc(m.edition)} · GS ${esc(formatCr(m.cr))} (${xpForCr(m.cr)} XP)
-      · ${esc([m.size, m.type, m.subtype].filter(Boolean).join(' '))}
-      ${m.alignment ? `· ${esc(m.alignment)}` : ''}</p>
-    ${detailRows([
-      ['PF', m.hp], ['Dadi Vita', m.hd], ['CA', m.ac],
-      ['CA contatto', m.touch_ac], ['CA impreparato', m.flat_footed_ac],
-      ['Velocità', m.speed], ['BAB', m.bab], ['Tiri salvezza', saves],
-      ['Abilità', listText(m.skills)], ['Sensi', m.senses],
-      ['Linguaggi', listText(m.languages)],
-      ['Resistenze', listText(m.damage_resistances)],
-      ['Immunità', listText(m.damage_immunities ?? m.immunities)],
-      ['Immunità condizioni', listText(m.condition_immunities)],
-      ['Vulnerabilità', listText(m.damage_vulnerabilities)],
-      ['Riduzione danno', m.damage_reduction
-        ? `${m.damage_reduction.amount}/${listText(m.damage_reduction.bypass)}` : ''],
-      ['Ambiente', listText(m.environment)],
-    ])}
-    ${abilityTable(m.abilities)}
-    ${namedEntries('Attacchi', m.attacks, (a) =>
-      `${a.attack_bonus !== undefined ? `${a.attack_bonus >= 0 ? '+' : ''}${a.attack_bonus} ` : ''}${a.damage ?? ''}${a.type ? ` (${a.type})` : ''}${a.crit_range ? `, critico ${a.crit_range.join('-')}/×${a.crit_multiplier ?? 2}` : ''}`)}
-    ${namedEntries('Azioni', m.actions, (a) => a.desc ?? '')}
-    ${namedEntries('Capacità speciali', m.special_abilities, (a) => a.desc ?? '')}
-    ${namedEntries('Qualità speciali', m.special_qualities, (a) => a.desc ?? '')}
-    <form id="add-monster-form" class="qty-row">
-      <label for="monster-qty">Quanti</label>
-      <input id="monster-qty" type="number" min="1" max="20" value="1">
-      <button type="submit" class="btn btn-purple">⚔️ Porta in battaglia</button>
-    </form>`;
+  <section class="panel">
+    <h2>🔍 Ricerca</h2>
+    <p class="muted">${monsters.length} mostri e ${spells.length} incantesimi 5e. Cerca anche in italiano: “drago”, “orco”, “scheletro”…</p>
+    <div class="field-grid">
+      <label class="wide">Testo
+        <input id="master-query" type="search" value="${esc(ui.masterQuery)}"
+               placeholder="Nome, tipo, scuola, descrizione…">
+      </label>
+      <label>Tipo
+        <select id="master-kind">
+          <option value="monsters" ${ui.masterKind === 'monsters' ? 'selected' : ''}>Mostri</option>
+          <option value="spells" ${ui.masterKind === 'spells' ? 'selected' : ''}>Incantesimi</option>
+        </select>
+      </label>
+      <label>Tipo creatura
+        <select id="monster-type">
+          <option value="all">Tutti</option>
+          ${types.map((type) => `<option value="${esc(type)}" ${ui.monsterType === type ? 'selected' : ''}>${esc(type)}</option>`).join('')}
+        </select>
+      </label>
+      <label>GS massimo
+        <select id="max-cr">
+          <option value="">Nessuno</option>
+          ${[0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30].map((cr) =>
+            `<option value="${cr}" ${ui.maxCr === String(cr) ? 'selected' : ''}>${formatCr(cr)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+  </section>
+  <div id="search-results"></div>`;
 }
 
-function spellDetail(s) {
+function renderSearchResults() {
+  const container = $('#search-results');
+  if (!container) return;
+  if (ui.masterKind === 'monsters') {
+    const results = searchMonsters(monsters, {
+      query: ui.masterQuery, type: ui.monsterType,
+      maxCr: ui.maxCr === '' ? null : Number(ui.maxCr),
+    });
+    container.innerHTML = `
+      <p class="muted">${results.length} mostri</p>
+      ${results.slice(0, 120).map(monsterCard).join('')
+        || '<p class="empty">Nessun mostro trovato.</p>'}
+      ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
+  } else {
+    const results = searchSpells(spells, {
+      ...ui.spellFilters, query: ui.masterQuery, levels: [],
+      className: 'all', school: 'all', onlyPrepared: false,
+      onlyFavorites: false, onlyRitual: false, onlyConcentration: false,
+    }, character());
+    container.innerHTML = `
+      <p class="muted">${results.length} incantesimi</p>
+      ${results.slice(0, 120).map((spell) => spellCard(spell, null)).join('')
+        || '<p class="empty">Nessun incantesimo trovato.</p>'}`;
+  }
+}
+
+/* ---------------- Master: costruttore di incontri ---------------- */
+
+function encounterMonsters() {
+  const list = [];
+  for (const [monsterId, qty] of Object.entries(campaign().encounter)) {
+    const monster = monstersById.get(monsterId);
+    if (monster) for (let i = 0; i < qty; i += 1) list.push(monster);
+  }
+  return list;
+}
+
+function renderEncounter() {
+  const c = campaign();
+  const party = partyCharacters();
+  const selected = Object.entries(c.encounter)
+    .map(([id, qty]) => ({ monster: monstersById.get(id), qty }))
+    .filter((row) => row.monster)
+    .sort((a, b) => a.monster.cr - b.monster.cr);
+  const evaluation = evaluateEncounter(
+    encounterMonsters(), party.map((p) => p.level));
   return `
-    <h3>✨ ${esc(s.name)}</h3>
-    <p class="muted">${esc(s.edition)} · Livello ${esc(s.level)} · ${esc(s.school)}
-      ${s.subschool ? `(${esc(s.subschool)})` : ''}
-      ${s.concentration ? '· Concentrazione' : ''}${s.ritual ? '· Rituale' : ''}</p>
-    ${detailRows([
-      ['Tempo di lancio', s.casting_time], ['Gittata', s.range],
-      ['Componenti', s.components], ['Durata', s.duration],
-      ['Bersaglio', s.target], ['Area', s.area], ['Effetto', s.effect],
-      ['Tiro salvezza', s.saving_throw],
-      ['Resistenza incantesimi', s.spell_resistance === undefined
-        ? '' : (s.spell_resistance ? 'Sì' : 'No')],
-      ['Classi', listText(s.classes)],
-      ['Descrittori', listText(s.descriptors)],
-      ['Focus', s.focus ?? s.divine_focus],
-    ])}
-    <p>${esc(s.desc)}</p>`;
+  <section class="panel">
+    <h2>🧩 Costruttore di incontri</h2>
+    <p class="muted">Aggiungi mostri da 🔍 Cerca. La difficoltà usa le soglie XP
+      del gruppo (${party.length ? party.map((p) => `${esc(p.name)} liv. ${p.level}`).join(', ') : 'gruppo vuoto: aggiungi PG da 🛡️ Gruppo'}).</p>
+    ${selected.length ? selected.map(({ monster, qty }) => `
+      <div class="encounter-row">
+        <div class="grow">
+          <b>${esc(monster.name)}</b>
+          <div class="muted">GS ${formatCr(monster.cr)} · ${monster.xp ?? xpForCr(monster.cr)} XP cad.</div>
+        </div>
+        <button type="button" class="btn btn-small" data-action="encounter-remove" data-id="${esc(monster.id)}">−</button>
+        <span class="qty">×${qty}</span>
+        <button type="button" class="btn btn-small" data-action="encounter-add" data-id="${esc(monster.id)}">+</button>
+        <button type="button" class="btn btn-small" data-action="monster-detail" data-id="${esc(monster.id)}">Scheda</button>
+      </div>`).join('')
+      : '<p class="empty">Nessun mostro selezionato.</p>'}
+    ${selected.length ? `
+    <div class="meta">
+      <span>XP grezzi: <b>${evaluation.rawXp}</b></span>
+      <span>Moltiplicatore: <b>×${evaluation.multiplier}</b></span>
+      <span>XP aggiustati: <b>${evaluation.adjustedXp}</b></span>
+    </div>
+    <p class="difficulty">Difficoltà: ${evaluation.difficulty}</p>
+    <p class="muted">Soglie del gruppo — facile ${evaluation.thresholds[0]} ·
+      medio ${evaluation.thresholds[1]} · difficile ${evaluation.thresholds[2]} ·
+      mortale ${evaluation.thresholds[3]}</p>
+    <div class="button-row">
+      <button type="button" class="btn btn-primary" data-action="encounter-start">⚔️ Manda in combattimento</button>
+      <button type="button" class="btn btn-ghost" data-action="encounter-clear">Svuota</button>
+    </div>` : ''}
+  </section>`;
 }
 
-function openDetail(type, id) {
-  const item = (type === 'monster' ? database.monsters : database.spells)
-    .find((entry) => entry.id === id);
-  if (!item) return;
-  els.detailContent.innerHTML = type === 'monster' ? monsterDetail(item) : spellDetail(item);
-  els.detailDialog.showModal();
-  if (type === 'monster') {
-    $('#add-monster-form').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const qty = clamp(Math.trunc(Number($('#monster-qty').value)) || 1, 1, 20);
-      addMonsters(item, qty);
-      els.detailDialog.close();
-      switchTab('combat');
-    });
+function addMonsterToCombat(monster, nameSuffix = '') {
+  const hp = rollMonsterHp(monster);
+  const spellcasting = monster.spellcasting ? {
+    dc: monster.spellcasting.dc ?? 10,
+    attack: monster.spellcasting.attack ?? 0,
+    slotsMax: Object.fromEntries(Array.from({ length: 9 }, (_, i) =>
+      [i + 1, monster.spellcasting.slots?.[i + 1] ?? 0])),
+    slotsUsed: {},
+    spells: monster.spellcasting.spells ?? [],
+  } : null;
+  campaign().combatants.push(sanitizeCombatant({
+    kind: 'monster', refId: monster.id,
+    name: monster.name + nameSuffix,
+    initiative: rollInitiative(monster.abilities.dex),
+    dex: monster.abilities.dex, ac: monster.ac,
+    maxHp: hp, currentHp: hp,
+    xp: monster.xp ?? xpForCr(monster.cr), cr: monster.cr,
+    spellcasting,
+  }));
+}
+
+function sortCombatants() {
+  campaign().combatants.sort((a, b) =>
+    b.initiative - a.initiative || b.dex - a.dex
+    || a.name.localeCompare(b.name, 'it'));
+}
+
+/* ---------------- Master: combattimento ---------------- */
+
+function combatantCaster(combatant) {
+  if (combatant.spellcasting) return 'enemy';
+  if (combatant.kind === 'pg') {
+    const linked = state.characters.find((c) => c.id === combatant.refId);
+    if (linked?.preparedSpells.length) return 'pg';
   }
+  return null;
 }
 
-document.querySelectorAll('dialog').forEach((dialog) => {
-  dialog.addEventListener('click', (event) => {
-    if (event.target.closest('[data-close]') || event.target === dialog) dialog.close();
-  });
-});
-
-/* ---------------- Combattimento ---------------- */
-
-function addMonsters(monster, qty) {
-  const existing = state.combatants
-    .filter((c) => c.kind === 'monster' && c.refId === monster.id).length;
-  for (let i = 0; i < qty; i += 1) {
-    const hp = rollMonsterHp(monster);
-    const number = existing + i + 1;
-    state.combatants.push({
-      instanceId: newId('c'),
-      kind: 'monster',
-      refId: monster.id,
-      name: qty > 1 || existing > 0 ? `${monster.name} #${number}` : monster.name,
-      initiative: 0,
-      dex: monster.abilities?.dex ?? 10,
-      ac: monster.ac ?? null,
-      maxHp: hp,
-      currentHp: hp,
-      rewardXp: xpForCr(monster.cr),
-      xpClaimed: false,
-    });
-  }
-  log(`Aggiunti ${qty} × ${monster.name} al combattimento`);
-  persist();
-  renderCombat();
-}
-
-function playerCombatant(pg) {
-  return {
-    instanceId: newId('c'),
-    kind: 'player',
-    refId: pg.id,
-    name: pg.name,
-    initiative: 0,
-    dex: pg.stats.dex,
-    ac: armorClass(pg),
-    maxHp: maxHp(pg),
-    currentHp: pg.currentHp,
-    rewardXp: 0,
-    xpClaimed: false,
-  };
-}
-
-/** Tiene allineata la copia in combattimento con la scheda del PG. */
-function syncCombatantWithPg(pg) {
-  const combatant = state.combatants
-    .find((c) => c.kind === 'player' && c.refId === pg.id);
-  if (!combatant) return;
-  combatant.name = pg.name;
-  combatant.dex = pg.stats.dex;
-  combatant.ac = armorClass(pg);
-  combatant.maxHp = maxHp(pg);
-  combatant.currentHp = clamp(pg.currentHp, 0, combatant.maxHp);
-}
-
-function removeCombatant(instanceId) {
-  const index = state.combatants.findIndex((c) => c.instanceId === instanceId);
-  if (index === -1) return;
-  state.combatants.splice(index, 1);
-  if (index < state.turnIndex) state.turnIndex -= 1;
-  state.turnIndex = state.combatants.length
-    ? clamp(state.turnIndex, 0, state.combatants.length - 1) : 0;
+function combatantCard(combatant, index) {
+  const c = campaign();
+  const hpPercent = Math.round((combatant.currentHp / combatant.maxHp) * 100);
+  const caster = combatantCaster(combatant);
+  return `
+  <article class="card combatant ${index === c.turnIndex ? 'current' : ''} ${combatant.currentHp <= 0 ? 'down' : ''}">
+    <div class="card-head">
+      <h3>${combatant.kind === 'pg' ? '🛡️' : '👹'} ${esc(combatant.name)}</h3>
+      <span class="initiative-badge">${combatant.initiative}</span>
+    </div>
+    <div class="meta">
+      <span>❤️ ${combatant.currentHp}/${combatant.maxHp} PF</span>
+      <span>🛡️ CA ${combatant.ac}</span>
+      ${combatant.cr !== null && combatant.cr !== undefined ? `<span>GS ${formatCr(combatant.cr)}</span>` : ''}
+      ${combatant.currentHp <= 0 ? '<span>💀 A terra</span>' : ''}
+      ${index === c.turnIndex ? '<span>▶️ Turno attuale</span>' : ''}
+    </div>
+    <div class="hp-bar ${hpPercent <= 30 ? 'low' : ''}"><div style="width:${hpPercent}%"></div></div>
+    ${combatant.conditions.length || combatant.effects.length ? `
+    <div class="meta">
+      ${combatant.conditions.map((condition, i) => `
+        <span class="tag condition-tag">${esc(condition.name)}${condition.roundsLeft !== null ? ` (${condition.roundsLeft} round)` : ''}
+          <button type="button" data-action="condition-remove" data-id="${esc(combatant.id)}" data-index="${i}" aria-label="Rimuovi condizione">×</button></span>`).join('')}
+      ${combatant.effects.map((effect, i) => `
+        <span class="tag effect-tag">${effect.concentration ? '🎯' : '✨'} ${esc(effect.name)}${effect.roundsLeft !== null ? ` (${effect.roundsLeft} round)` : ''}
+          <button type="button" data-action="effect-remove" data-id="${esc(combatant.id)}" data-index="${i}" aria-label="Rimuovi effetto">×</button></span>`).join('')}
+    </div>` : ''}
+    <div class="hp-controls">
+      <button type="button" class="btn btn-small" data-action="combat-hp" data-id="${esc(combatant.id)}" data-delta="-1">−1</button>
+      <button type="button" class="btn btn-small" data-action="combat-hp" data-id="${esc(combatant.id)}" data-delta="-5">−5</button>
+      <button type="button" class="btn btn-small" data-action="combat-hp" data-id="${esc(combatant.id)}" data-delta="-10">−10</button>
+      <button type="button" class="btn btn-small" data-action="combat-hp" data-id="${esc(combatant.id)}" data-delta="5">+5</button>
+      <input type="number" min="0" placeholder="Danno/cura" id="hp-amount-${esc(combatant.id)}" aria-label="Ammontare danno o cura">
+      <button type="button" class="btn btn-small btn-danger" data-action="combat-hp-custom" data-id="${esc(combatant.id)}" data-sign="-1">Danno</button>
+      <button type="button" class="btn btn-small" data-action="combat-hp-custom" data-id="${esc(combatant.id)}" data-sign="1">Cura</button>
+    </div>
+    <div class="card-actions">
+      ${caster ? `<button type="button" class="btn btn-small btn-primary" data-action="combat-cast" data-id="${esc(combatant.id)}">🔮 Lancia</button>` : ''}
+      ${combatant.kind === 'monster' ? `<button type="button" class="btn btn-small" data-action="monster-detail" data-id="${esc(combatant.refId)}">Scheda</button>` : ''}
+      ${combatant.kind === 'monster' && combatant.currentHp <= 0 && combatant.xp > 0
+        ? `<button type="button" class="btn btn-small btn-primary" data-action="claim-xp" data-id="${esc(combatant.id)}">⭐ Riscuoti ${combatant.xp} XP</button>` : ''}
+      <label class="inline-label">Iniz.
+        <input type="number" value="${combatant.initiative}" class="small-input"
+               data-initiative="${esc(combatant.id)}" aria-label="Iniziativa">
+      </label>
+      <button type="button" class="btn btn-small btn-ghost" data-action="combat-remove" data-id="${esc(combatant.id)}">Rimuovi</button>
+    </div>
+    <div class="field-grid condition-grid">
+      <label>Condizione
+        <select id="condition-${esc(combatant.id)}">
+          ${CONDITIONS.map((name) => `<option>${name}</option>`).join('')}
+        </select>
+      </label>
+      <label>Round (vuoto = finché non la togli)
+        <input type="number" min="1" id="condition-rounds-${esc(combatant.id)}">
+      </label>
+      <button type="button" class="btn btn-small" data-action="condition-add" data-id="${esc(combatant.id)}">Applica</button>
+    </div>
+  </article>`;
 }
 
 function renderCombat() {
-  const activeCount = state.party.filter((pg) => pg.active).length;
-  els.roundLabel.textContent = state.combatants.length ? `Round ${state.round}` : '';
-  els.xpDisplay.textContent =
-    `XP bottino: ${state.xpPool} · PG attivi: ${activeCount}`;
-
-  if (!state.combatants.length) {
-    els.combatList.innerHTML = `<div class="card empty">
-      <h3>Nessun combattente</h3>
-      <p>Aggiungi mostri dalla ricerca o i PG attivi dal party.</p></div>`;
-  } else {
-    els.combatList.innerHTML = state.combatants.map((c, index) => {
-      const percent = Math.round((c.currentHp / c.maxHp) * 100);
-      const health = c.currentHp === 0 ? 'defeated'
-        : percent < 25 ? 'critical' : percent < 50 ? 'hurt' : '';
-      return `
-      <article class="card combatant ${c.kind === 'player' ? 'player' : ''} ${health}
-               ${index === state.turnIndex ? 'current-turn' : ''}"
-               data-instance="${esc(c.instanceId)}">
-        <div class="row-between">
-          <span>
-            <span class="badge">#${esc(c.initiative)}</span>
-            <b class="name">${esc(c.name)}</b>
-            ${c.kind === 'player' ? '<span class="tag">PG</span>' : ''}
-            ${c.currentHp === 0 ? '<span class="tag defeated-tag">A terra</span>' : ''}
-          </span>
-          <span><b>${c.currentHp} / ${c.maxHp} PF</b>
-            ${c.ac !== null ? `<span class="muted">· CA ${esc(c.ac)}</span>` : ''}</span>
-        </div>
-        <div class="hp-bar"><div class="${health}" style="width:${percent}%"></div></div>
-        <div class="hp-controls">
-          <button type="button" class="btn btn-ghost" data-action="hp" data-amount="-1">-1</button>
-          <button type="button" class="btn btn-ghost" data-action="hp" data-amount="-5">-5</button>
-          <button type="button" class="btn btn-ghost" data-action="hp" data-amount="-10">-10</button>
-          <button type="button" class="btn btn-ghost" data-action="hp" data-amount="5">+5</button>
-          <input type="number" min="1" placeholder="Q.tà" aria-label="Quantità personalizzata"
-                 data-custom-amount>
-          <button type="button" class="btn btn-danger btn-small" data-action="custom-damage">Danno</button>
-          <button type="button" class="btn btn-teal btn-small" data-action="custom-heal">Cura</button>
-          <span class="spacer"></span>
-          ${c.kind === 'monster' && c.currentHp === 0 && !c.xpClaimed
-            ? `<button type="button" class="btn btn-gold btn-small" data-action="claim-xp">
-                 💰 Riscuoti ${c.rewardXp} XP</button>` : ''}
-          <label class="muted">Iniz.
-            <input type="number" class="initiative-input" value="${esc(c.initiative)}"
-                   data-initiative aria-label="Iniziativa di ${esc(c.name)}"></label>
-          <button type="button" class="icon-btn" data-action="remove"
-                  aria-label="Rimuovi ${esc(c.name)}">✖</button>
-        </div>
-      </article>`;
-    }).join('');
-  }
-  renderLog();
+  const c = campaign();
+  const party = partyCharacters();
+  return `
+  <section class="panel">
+    <h2>⚔️ Combattimento — round ${c.round}</h2>
+    <div class="button-row">
+      <button type="button" class="btn btn-primary" data-action="next-turn" ${c.combatants.length ? '' : 'disabled'}>▶️ Prossimo turno</button>
+      <button type="button" class="btn" data-action="roll-initiative" ${c.combatants.length ? '' : 'disabled'}>🎲 Iniziativa a tutti</button>
+      <button type="button" class="btn" data-action="combat-add-party">🛡️ Aggiungi gruppo</button>
+      <button type="button" class="btn btn-ghost" data-action="combat-reset">🧹 Via i mostri</button>
+    </div>
+    <p class="muted">Bottino XP da assegnare: <b>${c.xpPool}</b></p>
+    ${c.xpPool > 0 && party.length ? `
+    <div>
+      ${party.map((p) => `
+        <label class="check-row">
+          <input type="checkbox" class="xp-recipient" value="${esc(p.id)}" checked>
+          ${esc(p.name)} (liv. ${p.level}, ${p.xp} XP)
+        </label>`).join('')}
+      <button type="button" class="btn btn-primary" data-action="assign-xp">Assegna XP in parti uguali</button>
+    </div>` : ''}
+  </section>
+  ${c.combatants.length
+    ? c.combatants.map(combatantCard).join('')
+    : '<p class="empty">Nessun combattente. Aggiungi il gruppo o manda un incontro da 🧩 Incontro.</p>'}
+  ${c.log.length ? `
+  <section class="panel">
+    <h2>📜 Diario</h2>
+    <ul class="log-list">${c.log.map((entry) => `<li>${esc(entry)}</li>`).join('')}</ul>
+  </section>` : ''}`;
 }
 
-function renderLog() {
-  els.sessionLog.innerHTML = state.log.length
-    ? state.log.map((entry) => {
-      const time = new Date(entry.at);
-      const label = `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`;
-      return `<div>[${label}] ${esc(entry.text)}</div>`;
-    }).join('')
-    : '<div>Il diario è vuoto. Gli eventi della sessione appariranno qui.</div>';
-}
-
-function changeHp(combatant, amount) {
-  combatant.currentHp = clamp(combatant.currentHp + amount, 0, combatant.maxHp);
-  if (combatant.kind === 'player') {
-    const pg = state.party.find((p) => p.id === combatant.refId);
-    if (pg) pg.currentHp = combatant.currentHp;
+function applyCombatHp(combatant, delta) {
+  const before = combatant.currentHp;
+  combatant.currentHp = clamp(before + delta, 0, combatant.maxHp);
+  const actual = combatant.currentHp - before;
+  if (combatant.kind === 'pg') {
+    const linked = state.characters.find((c) => c.id === combatant.refId);
+    if (linked) linked.currentHp = combatant.currentHp;
   }
-  if (combatant.currentHp === 0 && amount < 0) {
-    log(`${combatant.name} è a terra${combatant.kind === 'monster'
-      ? ` (${combatant.rewardXp} XP da riscuotere)` : ''}`);
-  }
-  persist();
-  renderCombat();
-  renderParty();
-}
-
-els.combatList.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-action]');
-  if (!button) return;
-  const card = button.closest('[data-instance]');
-  const combatant = state.combatants.find((c) => c.instanceId === card.dataset.instance);
-  if (!combatant) return;
-
-  if (button.dataset.action === 'hp') {
-    changeHp(combatant, Number(button.dataset.amount));
-  } else if (button.dataset.action === 'custom-damage'
-      || button.dataset.action === 'custom-heal') {
-    const input = card.querySelector('[data-custom-amount]');
-    const amount = Math.abs(Math.trunc(Number(input.value)) || 0);
-    if (amount) changeHp(combatant, button.dataset.action === 'custom-damage' ? -amount : amount);
-  } else if (button.dataset.action === 'claim-xp') {
-    combatant.xpClaimed = true;
-    state.xpPool += combatant.rewardXp;
-    log(`Sconfitto ${combatant.name} (+${combatant.rewardXp} XP nel bottino)`);
-    removeCombatant(combatant.instanceId);
-    persist();
-    renderCombat();
-  } else if (button.dataset.action === 'remove') {
-    removeCombatant(combatant.instanceId);
-    persist();
-    renderCombat();
-  }
-});
-
-els.combatList.addEventListener('change', (event) => {
-  const input = event.target.closest('[data-initiative]');
-  if (!input) return;
-  const card = input.closest('[data-instance]');
-  const combatant = state.combatants.find((c) => c.instanceId === card.dataset.instance);
-  if (!combatant) return;
-  const currentId = state.combatants[state.turnIndex]?.instanceId;
-  combatant.initiative = Math.trunc(Number(input.value)) || 0;
-  sortByInitiative();
-  state.turnIndex = Math.max(0,
-    state.combatants.findIndex((c) => c.instanceId === currentId));
-  persist();
-  renderCombat();
-});
-
-function sortByInitiative() {
-  state.combatants.sort((a, b) =>
-    b.initiative - a.initiative
-    || (b.dex - a.dex)
-    || a.name.localeCompare(b.name));
-}
-
-$('#roll-initiative-btn').addEventListener('click', () => {
-  if (!state.combatants.length) return showNotice('Aggiungi prima dei combattenti.');
-  for (const c of state.combatants) c.initiative = rollInitiative(c.dex);
-  sortByInitiative();
-  state.round = 1;
-  state.turnIndex = 0;
-  log('Tirata iniziativa di gruppo');
-  persist();
-  renderCombat();
-});
-
-$('#next-turn-btn').addEventListener('click', () => {
-  if (!state.combatants.length) return showNotice('Nessun combattente in campo.');
-  // Avanza saltando chi è a terra, se c'è ancora qualcuno in piedi.
-  const anyoneStanding = state.combatants.some((c) => c.currentHp > 0);
-  for (let step = 0; step < state.combatants.length; step += 1) {
-    state.turnIndex += 1;
-    if (state.turnIndex >= state.combatants.length) {
-      state.turnIndex = 0;
-      state.round += 1;
-      log(`Inizia il round ${state.round}`);
+  if (actual < 0) {
+    const concentration = combatant.effects.find((e) => e.concentration);
+    if (concentration && combatant.currentHp > 0) {
+      const dc = concentrationDc(-actual);
+      const kept = globalThis.confirm(
+        `${combatant.name} subisce ${-actual} danni mentre si concentra su `
+        + `${concentration.name}. Tiro salvezza Costituzione CD ${dc}: superato?`);
+      if (!kept) {
+        combatant.effects = combatant.effects.filter((e) => e !== concentration);
+        logEvent(`${combatant.name} perde la concentrazione su ${concentration.name}`);
+        toast('Concentrazione persa');
+      }
     }
-    if (!anyoneStanding || state.combatants[state.turnIndex].currentHp > 0) break;
+    if (concentration && combatant.currentHp <= 0) {
+      combatant.effects = combatant.effects.filter((e) => !e.concentration);
+    }
   }
-  persist();
-  renderCombat();
-});
+  return actual;
+}
 
-$('#add-party-btn').addEventListener('click', () => {
-  const active = state.party.filter((pg) => pg.active);
-  if (!active.length) {
-    showNotice('Nessun PG attivo: attiva qualcuno dalla scheda PG.');
-    return switchTab('pg');
+function tickCombatant(combatant) {
+  const expired = [];
+  for (const list of [combatant.conditions, combatant.effects]) {
+    for (const item of list) {
+      if (item.roundsLeft !== null) item.roundsLeft -= 1;
+    }
   }
-  const inCombat = new Set(state.combatants
-    .filter((c) => c.kind === 'player').map((c) => c.refId));
-  const toAdd = active.filter((pg) => !inCombat.has(pg.id));
-  if (!toAdd.length) return showNotice('I PG attivi sono già in combattimento.');
-  state.combatants.push(...toAdd.map(playerCombatant));
-  log(`Aggiunti ${toAdd.length} PG al combattimento`);
-  persist();
-  renderCombat();
-});
+  combatant.conditions = combatant.conditions.filter((item) => {
+    if (item.roundsLeft !== null && item.roundsLeft <= 0) {
+      expired.push(item.name); return false;
+    }
+    return true;
+  });
+  combatant.effects = combatant.effects.filter((item) => {
+    if (item.roundsLeft !== null && item.roundsLeft <= 0) {
+      expired.push(item.name); return false;
+    }
+    return true;
+  });
+  return expired;
+}
 
-$('#reset-combat-btn').addEventListener('click', () => {
-  if (!state.combatants.some((c) => c.kind === 'monster')) {
-    return showNotice('Non ci sono mostri da rimuovere.');
+function nextTurn() {
+  const c = campaign();
+  if (!c.combatants.length) return;
+  const anyoneStanding = c.combatants.some((x) => x.currentHp > 0);
+  for (let steps = 0; steps < c.combatants.length; steps += 1) {
+    c.turnIndex += 1;
+    if (c.turnIndex >= c.combatants.length) {
+      c.turnIndex = 0;
+      c.round += 1;
+    }
+    if (!anyoneStanding || c.combatants[c.turnIndex].currentHp > 0) break;
   }
-  if (!confirm('Rimuovere tutti i mostri dal combattimento? I PG restano.')) return;
-  const currentId = state.combatants[state.turnIndex]?.instanceId;
-  state.combatants = state.combatants.filter((c) => c.kind === 'player');
-  state.turnIndex = Math.max(0,
-    state.combatants.findIndex((c) => c.instanceId === currentId));
-  log('Combattimento resettato (mostri rimossi)');
-  persist();
-  renderCombat();
-});
-
-$('#clear-log-btn').addEventListener('click', () => {
-  if (!state.log.length || !confirm('Cancellare il diario di sessione?')) return;
-  state.log = [];
-  persist();
-  renderLog();
-});
-
-/* ---------------- XP ---------------- */
-
-$('#assign-xp-btn').addEventListener('click', () => {
-  const active = state.party.filter((pg) => pg.active);
-  if (state.xpPool === 0) return showNotice('Nessun XP nel bottino da assegnare.');
-  if (!active.length) {
-    showNotice('Nessun PG attivo a cui assegnare gli XP.');
-    return switchTab('pg');
+  const current = c.combatants[c.turnIndex];
+  const expired = tickCombatant(current);
+  if (expired.length) {
+    logEvent(`Scade per ${current.name}: ${expired.join(', ')}`);
+    toast(`Scaduto per ${current.name}: ${expired.join(', ')}`);
   }
-  els.xpSummary.textContent =
-    `Bottino: ${state.xpPool} XP. Scegli chi li riceve: la divisione è in parti uguali e il resto resta nel bottino.`;
-  els.xpList.innerHTML = active.map((pg) => `
-    <label class="xp-choice">
-      <input type="checkbox" value="${esc(pg.id)}" checked>
-      <span><b>${esc(pg.name)}</b> · Liv. ${pg.level} · XP attuali ${pg.xp}</span>
-    </label>`).join('');
-  els.xpDialog.showModal();
-});
+}
 
-$('#xp-confirm-btn').addEventListener('click', () => {
-  const selectedIds = [...els.xpList.querySelectorAll('input:checked')]
-    .map((input) => input.value);
-  if (!selectedIds.length) return showNotice('Seleziona almeno un PG.');
-  const { share, remaining } = splitXp(state.xpPool, selectedIds.length);
-  if (share === 0) return showNotice('Bottino troppo piccolo per dividerlo tra tutti i selezionati.');
-  const names = [];
-  for (const id of selectedIds) {
-    const pg = state.party.find((p) => p.id === id);
-    if (pg) { pg.xp += share; names.push(pg.name); }
-  }
-  state.xpPool = remaining;
-  log(`Assegnati ${share} XP a: ${names.join(', ')}`);
-  els.xpDialog.close();
-  persist();
-  renderCombat();
-  renderParty();
-});
-
-/* ---------------- Party ---------------- */
+/* ---------------- Master: gruppo ---------------- */
 
 function renderParty() {
-  const active = state.party.filter((pg) => pg.active);
-  els.partyXp.textContent = `XP bottino: ${state.xpPool}`;
-  els.partySummary.textContent = state.party.length
-    ? `PG totali: ${state.party.length} · Attivi in sessione: ${active.length}`
-    : 'Nessun personaggio: crea il primo eroe qui sopra.';
-
-  els.partyList.innerHTML = state.party.map((pg) => {
-    const max = maxHp(pg);
-    const inCombat = state.combatants
-      .some((c) => c.kind === 'player' && c.refId === pg.id);
-    return `
-    <article class="card pg-card ${pg.active ? 'active' : ''}" data-pg="${esc(pg.id)}">
-      <div class="row-between">
-        <input class="pg-name" type="text" maxlength="60" value="${esc(pg.name)}"
-               data-field="name" aria-label="Nome del personaggio">
-        <span>
-          <button type="button" class="toggle-btn ${pg.active ? 'on' : ''}" data-action="toggle-active">
-            ${pg.active ? '✅ Attivo' : '⏸️ Inattivo'}</button>
-          <button type="button" class="icon-btn" data-action="delete-pg"
-                  aria-label="Elimina ${esc(pg.name)}">✖</button>
-        </span>
-      </div>
-      <p class="pg-meta">
-        <span>Livello ${pg.level}</span><span>XP ${pg.xp}</span>
-        ${inCombat ? '<span>⚔️ In combattimento</span>' : ''}
-      </p>
-      <div class="derived">
-        <div><div>❤️ Punti Ferita</div>
-          <div class="value">${pg.currentHp} / ${max}</div></div>
-        <div><div>🛡️ Classe Armatura</div>
-          <div class="value">${armorClass(pg)}</div>
-          <div class="muted">base ${pg.baseAc} + Des ${formatMod(pg.stats.dex)}</div></div>
-      </div>
-      <div class="field-grid">
-        <label>Livello<input type="number" min="1" max="30" value="${pg.level}" data-field="level"></label>
-        <label>PF attuali<input type="number" min="0" value="${pg.currentHp}" data-field="currentHp"></label>
-        <label>PF base (senza Cos)<input type="number" min="1" value="${pg.hpBase}" data-field="hpBase"></label>
-        <label>CA base<input type="number" value="${pg.baseAc}" data-field="baseAc"></label>
-        <label>XP<input type="number" min="0" value="${pg.xp}" data-field="xp"></label>
-      </div>
-      <div class="stat-grid">
-        ${ABILITIES.map((ability) => `
-          <label>${ABILITY_LABELS[ability]}
-            <input type="number" min="1" max="30" value="${pg.stats[ability]}"
-                   data-field="stats.${ability}">
-            <span class="mod">${formatMod(pg.stats[ability])}</span>
-          </label>`).join('')}
-      </div>
-    </article>`;
-  }).join('');
+  const c = campaign();
+  const party = partyCharacters();
+  const others = state.characters.filter((p) => !c.partyIds.includes(p.id));
+  return `
+  <section class="panel">
+    <h2>🛡️ Gruppo di ${esc(c.name)}</h2>
+    <p class="muted">I PG del gruppo sono gli stessi personaggi della modalità
+      🧙 Personaggio: PF e XP restano sincronizzati.</p>
+    <div class="button-row">
+      <button type="button" class="btn btn-primary" data-action="party-create">➕ Nuovo PG</button>
+      ${others.length ? `
+      <label>Aggiungi esistente
+        <select id="party-add-select">
+          ${others.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.class)} ${p.level})</option>`).join('')}
+        </select>
+      </label>
+      <button type="button" class="btn" data-action="party-add-existing">Aggiungi</button>` : ''}
+    </div>
+  </section>
+  ${party.length ? party.map((p) => `
+  <article class="card">
+    <div class="card-head">
+      <h3>${esc(p.name)}</h3>
+      <span class="tag">${esc(p.class)} · liv. ${p.level}</span>
+    </div>
+    <div class="meta">
+      <span>❤️ ${p.currentHp}/${maxHp(p)} PF</span>
+      <span>🛡️ CA ${armorClass(p)}</span>
+      <span>⭐ ${p.xp} XP</span>
+      ${p.preparedSpells.length ? `<span>🔮 ${p.preparedSpells.length} preparati</span>` : ''}
+    </div>
+    <div class="field-grid">
+      <label>PF attuali
+        <input type="number" min="0" max="${maxHp(p)}" value="${p.currentHp}" data-party-hp="${esc(p.id)}">
+      </label>
+      <label>Livello
+        <input type="number" min="1" max="20" value="${p.level}" data-party-level="${esc(p.id)}">
+      </label>
+      <label>XP
+        <input type="number" min="0" value="${p.xp}" data-party-xp="${esc(p.id)}">
+      </label>
+    </div>
+    <div class="card-actions">
+      <button type="button" class="btn btn-small btn-primary" data-action="open-character" data-id="${esc(p.id)}">🧙 Apri personaggio</button>
+      <button type="button" class="btn btn-small btn-ghost" data-action="party-remove" data-id="${esc(p.id)}">Togli dal gruppo</button>
+    </div>
+  </article>`).join('')
+  : '<p class="empty">Gruppo vuoto.</p>'}`;
 }
 
-$('#add-pg-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const input = $('#new-pg-name');
-  const name = input.value.trim();
-  if (!name) return;
-  const pg = sanitizePg({
-    id: newId('pg'), name, level: 1, hpBase: 10, currentHp: 10, active: true,
+/* ---------------- Personaggio: lancio e archivio ---------------- */
+
+function renderCast() {
+  const c = character();
+  const prepared = c.preparedSpells.map((id) => spellsById.get(id)).filter(Boolean)
+    .sort((a, b) => a.livello - b.livello || a.nome.localeCompare(b.nome, 'it'));
+  const byLevel = new Map();
+  for (const spell of prepared) {
+    if (!byLevel.has(spell.livello)) byLevel.set(spell.livello, []);
+    byLevel.get(spell.livello).push(spell);
+  }
+  const cantrips = prepared.filter((s) => s.livello === 0).length;
+  const leveled = prepared.length - cantrips;
+  return `
+  <section class="panel">
+    <h2>⚔️ Pronti al lancio</h2>
+    <p class="muted">Trucchetti ${cantrips}/${maxCantrips(c)} ·
+      preparati ${leveled}${maxPrepared(c) !== null ? `/${maxPrepared(c)}` : ''} ·
+      CD ${spellSaveDc(c)} · ATK +${spellAttackBonus(c)}</p>
+    <div class="button-row">
+      <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
+      <button type="button" class="btn" data-action="long-rest">🌙 Riposo lungo</button>
+    </div>
+  </section>
+  ${prepared.length
+    ? [...byLevel.entries()].map(([level, list]) => `
+      <h2 class="level-title">${level === 0 ? 'Trucchetti' : `Livello ${level}`}</h2>
+      ${list.map((spell) => spellCard(spell, c)).join('')}`).join('')
+    : '<p class="empty">Nessun incantesimo preparato. Vai in 📚 Archivio e tocca ☆ Prepara.</p>'}`;
+}
+
+function renderArchive() {
+  const f = ui.spellFilters;
+  const schools = [...new Set(spells.map((s) => s.scuola))].sort();
+  return `
+  <section class="panel">
+    <h2>📚 Archivio incantesimi</h2>
+    <div class="field-grid">
+      <label class="wide">Cerca
+        <input id="archive-query" type="search" value="${esc(f.query)}"
+               placeholder="Nome, scuola, descrizione…">
+      </label>
+      <label>Classe
+        <select id="archive-class">
+          <option value="all" ${f.className === 'all' ? 'selected' : ''}>Tutte</option>
+          ${Object.keys(CLASSES).map((name) =>
+            `<option ${f.className === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+        </select>
+      </label>
+      <label>Scuola
+        <select id="archive-school">
+          <option value="all" ${f.school === 'all' ? 'selected' : ''}>Tutte</option>
+          ${schools.map((school) =>
+            `<option ${f.school === school ? 'selected' : ''}>${esc(school)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="chip-row" aria-label="Livelli">
+      ${Array.from({ length: 10 }, (_, level) => `
+        <button type="button" class="chip ${f.levels.includes(level) ? 'active' : ''}"
+                data-action="filter-level" data-level="${level}">${level === 0 ? 'Trucch.' : level}</button>`).join('')}
+    </div>
+    <div class="chip-row">
+      ${[['onlyPrepared', '⭐ Preparati'], ['onlyFavorites', '❤️ Preferiti'],
+        ['onlyRitual', '🕯️ Rituali'], ['onlyConcentration', '🎯 Concentrazione']]
+        .map(([key, label]) => `
+        <button type="button" class="chip ${f[key] ? 'active' : ''}"
+                data-action="filter-toggle" data-key="${key}">${label}</button>`).join('')}
+    </div>
+  </section>
+  <div id="archive-results"></div>`;
+}
+
+function renderArchiveResults() {
+  const container = $('#archive-results');
+  if (!container) return;
+  const results = searchSpells(spells, ui.spellFilters, character());
+  container.innerHTML = `
+    <p class="muted">${results.length} incantesimi</p>
+    ${results.map((spell) => spellCard(spell, character())).join('')
+      || '<p class="empty">Nessun incantesimo con questi filtri.</p>'}`;
+}
+
+/* ---------------- Personaggio: slot e risorse ---------------- */
+
+function renderSlots() {
+  const c = character();
+  const maximums = slotMaximums(c);
+  const prepared = c.preparedSpells.map((id) => spellsById.get(id)).filter(Boolean);
+  const cantrips = prepared.filter((s) => s.livello === 0).length;
+  return `
+  <section class="panel">
+    <h2>📊 Slot e risorse</h2>
+    <div class="meta">
+      <span>🎯 CD <b>${spellSaveDc(c)}</b></span>
+      <span>🎲 ATK magico <b>+${spellAttackBonus(c)}</b></span>
+      <span>⭐ Competenza <b>+${proficiencyBonus(c.level)}</b></span>
+      <span>✨ Trucchetti <b>${cantrips}/${maxCantrips(c)}</b></span>
+      ${maxPrepared(c) !== null ? `<span>📖 Preparati <b>${prepared.length - cantrips}/${maxPrepared(c)}</b></span>` : ''}
+    </div>
+    <div class="button-row">
+      <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
+      <button type="button" class="btn btn-primary" data-action="long-rest">🌙 Riposo lungo</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Slot incantesimi</h2>
+    ${Array.from({ length: 9 }, (_, i) => i + 1)
+      .filter((level) => maximums[level] > 0)
+      .map((level) => `
+      <div class="slot-line">
+        <span>Livello ${level}</span>
+        <span class="orbs">
+          ${Array.from({ length: maximums[level] }, (_, i) => `
+            <button type="button" class="orb-button ${i < maximums[level] - c.slotsUsed[level] ? 'charged' : ''}"
+                    data-action="slot-dot" data-level="${level}" data-index="${i}"
+                    aria-label="Slot livello ${level} numero ${i + 1}"></button>`).join('')}
+        </span>
+        <span class="muted">${maximums[level] - c.slotsUsed[level]}/${maximums[level]}</span>
+      </div>`).join('')
+      || '<p class="empty">Nessuno slot a questo livello.</p>'}
+    <p class="muted">Tocca un pallino per segnare gli slot usati o recuperati.</p>
+  </section>
+  <section class="panel">
+    <h2>Risorse di classe</h2>
+    ${resourceDefinitions(c).map((def) => `
+      <div class="resource-line">
+        <div>
+          <b>${esc(def.label)}</b>
+          <div class="muted">${def.recharge === 'short' ? 'Recupero: riposo breve' : 'Recupero: riposo lungo'}</div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="btn btn-small" data-action="resource-delta" data-key="${esc(def.key)}" data-delta="-1">−</button>
+          <b>${c.resources[def.key] ?? def.max}/${def.max}</b>
+          <button type="button" class="btn btn-small" data-action="resource-delta" data-key="${esc(def.key)}" data-delta="1">+</button>
+        </div>
+      </div>`).join('')
+      || '<p class="empty">Nessuna risorsa di classe.</p>'}
+  </section>`;
+}
+
+/* ---------------- Personaggio: scheda ---------------- */
+
+function renderSheet() {
+  const c = character();
+  const lists = listDefinitions(c);
+  return `
+  <section class="panel">
+    <h2>🧙 Scheda personaggio</h2>
+    <div class="field-grid">
+      <label class="wide">Nome <input id="sheet-name" value="${esc(c.name)}"></label>
+      <label>Classe
+        <select id="sheet-class">
+          ${Object.keys(CLASSES).map((name) =>
+            `<option ${c.class === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+        </select>
+      </label>
+      <label>Livello <input id="sheet-level" type="number" min="1" max="20" value="${c.level}"></label>
+      <label>Razza <input id="sheet-race" value="${esc(c.race)}"></label>
+      <label>Allineamento <input id="sheet-alignment" value="${esc(c.alignment)}"></label>
+      <label>PF base (senza Cos) <input id="sheet-hp-base" type="number" min="1" value="${c.hpBase}"></label>
+      <label>PF attuali <input id="sheet-hp-current" type="number" min="0" value="${c.currentHp}"></label>
+      <label>CA base (senza Des) <input id="sheet-ac-base" type="number" value="${c.baseAc}"></label>
+      <label>XP <input id="sheet-xp" type="number" min="0" value="${c.xp}"></label>
+    </div>
+    <p class="muted">PF massimi <b>${maxHp(c)}</b> · CA <b>${armorClass(c)}</b> ·
+      Iniziativa <b>${signed(abilityMod(c.stats.dex))}</b> ·
+      caratteristica da incantatore <b>${ABILITY_NAMES[primaryAbility(c)]}</b></p>
+    <div class="ability-grid">
+      ${ABILITIES.map((ability) => `
+      <label>${ABILITY_LABELS[ability]} (${signed(abilityMod(c.stats[ability]))})
+        <input type="number" min="1" max="30" value="${c.stats[ability]}"
+               data-sheet-ability="${ability}">
+      </label>`).join('')}
+    </div>
+    <button type="button" class="btn btn-primary" data-action="sheet-save">Salva scheda</button>
+  </section>
+
+  <section class="panel">
+    <h2>🎛️ Slot personalizzati</h2>
+    <label class="check-row">
+      <input type="checkbox" id="sheet-manual-mode" ${c.manualSlotMode ? 'checked' : ''}>
+      Modalità manuale (ignora la tabella della classe)
+    </label>
+    <div class="field-grid">
+      ${Array.from({ length: 9 }, (_, i) => i + 1).map((level) => `
+      <label>${c.manualSlotMode ? 'Slot' : 'Bonus'} liv. ${level}
+        <input type="number" min="0" max="10"
+               value="${c.manualSlotMode ? c.manualSlots[level] : c.customSlotBonus[level]}"
+               data-sheet-slots="${level}">
+      </label>`).join('')}
+      <label>Trucchetti bonus
+        <input type="number" min="0" max="10" value="${c.bonusCantrips}" id="sheet-bonus-cantrips">
+      </label>
+    </div>
+    <button type="button" class="btn" data-action="sheet-save">Applica</button>
+  </section>
+
+  ${lists.map((def) => `
+  <section class="panel">
+    <h2>${esc(def.label)}</h2>
+    <div class="chip-row">
+      ${(c.lists[def.key] ?? []).map((item, index) => `
+        <span class="tag">${esc(item)}
+          <button type="button" data-action="list-remove" data-key="${esc(def.key)}" data-index="${index}" aria-label="Rimuovi">×</button>
+        </span>`).join('') || '<span class="muted">Niente ancora.</span>'}
+    </div>
+    <div class="inline-form">
+      <input id="list-input-${esc(def.key)}" placeholder="Aggiungi…">
+      <button type="button" class="btn" data-action="list-add" data-key="${esc(def.key)}">Aggiungi</button>
+    </div>
+  </section>`).join('')}
+
+  <section class="panel">
+    <h2>📝 Note</h2>
+    <textarea id="sheet-notes" rows="5" placeholder="Note di campagna, oggetti, promesse…">${esc(c.notes)}</textarea>
+    <button type="button" class="btn" data-action="sheet-save">Salva note</button>
+  </section>`;
+}
+
+/* ---------------- Dettagli ---------------- */
+
+function openDialog(dialog) {
+  if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+  else dialog.setAttribute('open', '');
+}
+document.querySelectorAll('dialog').forEach((dialog) => {
+  dialog.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close]')) dialog.close();
   });
-  state.party.push(pg);
-  input.value = '';
-  log(`Creato nuovo PG: ${pg.name}`);
-  persist();
-  renderParty();
-  renderCombat();
 });
 
-els.partyList.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-action]');
-  if (!button) return;
-  const card = button.closest('[data-pg]');
-  const pg = state.party.find((p) => p.id === card.dataset.pg);
-  if (!pg) return;
+function detailRow(label, value) {
+  return value ? `<p><b>${label}:</b> ${esc(value)}</p>` : '';
+}
 
-  if (button.dataset.action === 'toggle-active') {
-    pg.active = !pg.active;
-    if (!pg.active) {
-      const combatant = state.combatants
-        .find((c) => c.kind === 'player' && c.refId === pg.id);
-      if (combatant) removeCombatant(combatant.instanceId);
+function showMonsterDetail(monster) {
+  if (!monster) return;
+  const abilities = ABILITIES.map((ability) =>
+    `<span class="ability-box">${ABILITY_LABELS[ability]}<b>${monster.abilities[ability]}</b>${signed(abilityMod(monster.abilities[ability]))}</span>`).join('');
+  const list = (title, items) => items?.length ? `
+    <h3>${title}</h3>
+    <div class="action-list">
+      ${items.map((item) => `<p><b>${esc(item.name)}.</b> ${esc(item.desc)}</p>`).join('')}
+    </div>` : '';
+  els.detailContent.innerHTML = `
+    <h2>${esc(monster.name)}</h2>
+    <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
+    <div class="meta">
+      <span>GS <b>${formatCr(monster.cr)}</b> (${monster.xp ?? xpForCr(monster.cr)} XP)</span>
+      <span>❤️ ${monster.hp} PF (${esc(monster.hd)})</span>
+      <span>🛡️ CA ${monster.ac}</span>
+      <span>👣 ${esc(monster.speed)}</span>
+    </div>
+    <div class="ability-row">${abilities}</div>
+    ${detailRow('Tiri salvezza', Object.entries(monster.saving_throws ?? {})
+      .map(([ability, value]) => `${ABILITY_LABELS[ability] ?? ability} ${signed(value)}`).join(', '))}
+    ${detailRow('Abilità', (monster.skills ?? []).join(', '))}
+    ${detailRow('Vulnerabilità', (monster.damage_vulnerabilities ?? []).join(', '))}
+    ${detailRow('Resistenze', (monster.damage_resistances ?? []).join(', '))}
+    ${detailRow('Immunità danni', (monster.damage_immunities ?? []).join(', '))}
+    ${detailRow('Immunità condizioni', (monster.condition_immunities ?? []).join(', '))}
+    ${detailRow('Sensi', monster.senses)}
+    ${detailRow('Lingue', Array.isArray(monster.languages)
+      ? monster.languages.join(', ') : monster.languages)}
+    ${monster.spellcasting ? `
+      <h3>🔮 Incantesimi (CD ${monster.spellcasting.dc}, ATK ${signed(monster.spellcasting.attack)})</h3>
+      <p>${monster.spellcasting.spells.map((s) =>
+        `${esc(s.name)}${s.level ? ` (${s.level})` : ''}`).join(', ')}</p>` : ''}
+    ${list('Tratti', monster.special_abilities)}
+    ${list('Azioni', monster.actions)}
+    ${list('Azioni leggendarie', monster.legendary_actions)}
+    ${list('Reazioni', monster.reactions)}
+    <div class="detail-actions">
+      <button type="button" class="btn" data-action="encounter-add" data-id="${esc(monster.id)}">+ Incontro</button>
+      <button type="button" class="btn btn-primary" data-action="combat-add-monster" data-id="${esc(monster.id)}">+ Combat</button>
+    </div>`;
+  openDialog(els.detailDialog);
+}
+
+function showSpellDetail(spell) {
+  if (!spell) return;
+  const c = character();
+  const override = c.spellAbilityOverrides[spell.id];
+  els.detailContent.innerHTML = `
+    <h2>${SCHOOL_ICONS[spell.scuola] ?? '✨'} ${esc(spell.nome)}</h2>
+    <p class="muted">${spell.livello === 0 ? 'Trucchetto' : `Livello ${spell.livello}`} · ${esc(spell.scuola)}</p>
+    ${detailRow('Tempo di lancio', spell.tempoLancio)}
+    ${detailRow('Gittata', spell.gittata)}
+    ${detailRow('Componenti', spell.componenti)}
+    ${detailRow('Durata', spell.durata)}
+    ${detailRow('Classi', spell.lanciatori.join(', '))}
+    ${spell.concentrazione ? '<p>🎯 Richiede concentrazione</p>' : ''}
+    ${spell.rituale ? '<p>🕯️ Lanciabile come rituale</p>' : ''}
+    <p class="description">${esc(spell.descrizione)}</p>
+    <label>Caratteristica per questo incantesimo
+      <select id="spell-ability-override">
+        <option value="">Predefinita (${ABILITY_NAMES[primaryAbility(c)]})</option>
+        ${ABILITIES.map((ability) => `
+          <option value="${ability}" ${override === ability ? 'selected' : ''}>${ABILITY_NAMES[ability]}</option>`).join('')}
+      </select>
+    </label>
+    <div class="detail-actions">
+      <button type="button" class="btn" data-action="toggle-prepared" data-id="${esc(spell.id)}">
+        ${c.preparedSpells.includes(spell.id) ? '⭐ Preparato' : '☆ Prepara'}</button>
+      <button type="button" class="btn" data-action="toggle-favorite" data-id="${esc(spell.id)}">
+        ${c.favoriteSpells.includes(spell.id) ? '❤️ Preferito' : '🤍 Preferito'}</button>
+      <button type="button" class="btn btn-primary" data-action="cast-spell" data-id="${esc(spell.id)}">Lancia</button>
+    </div>`;
+  $('#spell-ability-override').addEventListener('change', (event) => {
+    if (event.target.value) c.spellAbilityOverrides[spell.id] = event.target.value;
+    else delete c.spellAbilityOverrides[spell.id];
+    persist();
+    toast('Caratteristica aggiornata');
+  });
+  openDialog(els.detailDialog);
+}
+
+/* ---------------- Lancio incantesimi ---------------- */
+
+function addEffectToCombatant(combatant, spell, rounds) {
+  if (!combatant || !rounds) return;
+  if (spell.concentrazione) {
+    combatant.effects = combatant.effects.filter((e) => !e.concentration);
+  }
+  combatant.effects.push({
+    name: spell.nome, spellId: spell.id,
+    roundsLeft: rounds, concentration: spell.concentrazione === true,
+  });
+}
+
+function characterCombatant(charId) {
+  return campaign().combatants.find(
+    (x) => x.kind === 'pg' && x.refId === charId);
+}
+
+function performCharacterCast(spell, slotLevel, ritual = false) {
+  const c = character();
+  if (slotLevel > 0 && !ritual) c.slotsUsed[slotLevel] += 1;
+  if (spell.concentrazione) {
+    const previous = spellsById.get(state.concentration[c.id]);
+    state.concentration[c.id] = spell.id;
+    if (previous && previous.id !== spell.id) {
+      toast(`Concentrazione spostata da ${previous.nome} a ${spell.nome}`);
     }
-    log(`PG ${pg.active ? 'attivato' : 'disattivato'}: ${pg.name}`);
-  } else if (button.dataset.action === 'delete-pg') {
-    if (!confirm(`Eliminare il personaggio ${pg.name}?`)) return;
-    const combatant = state.combatants
-      .find((c) => c.kind === 'player' && c.refId === pg.id);
-    if (combatant) removeCombatant(combatant.instanceId);
-    state.party = state.party.filter((p) => p.id !== pg.id);
-    log(`Rimosso PG: ${pg.name}`);
+  }
+  addEffectToCombatant(
+    characterCombatant(c.id), spell, durationRounds(spell.durata));
+  persist();
+  renderAll();
+  toast(ritual ? `${spell.nome} lanciato come rituale`
+    : slotLevel ? `${spell.nome} lanciato con slot di livello ${slotLevel}`
+      : `${spell.nome} lanciato`);
+}
+
+function openCastDialog(spell) {
+  const c = character();
+  const maximums = slotMaximums(c);
+  const options = [];
+  if (spell.livello === 0) {
+    options.push('<button type="button" class="btn btn-primary" data-cast-slot="0">Lancia il trucchetto</button>');
+  } else {
+    for (let level = spell.livello; level <= 9; level += 1) {
+      const available = maximums[level] - c.slotsUsed[level];
+      if (maximums[level] > 0) {
+        options.push(`
+          <button type="button" class="btn ${available > 0 ? 'btn-primary' : ''}"
+                  data-cast-slot="${level}" ${available <= 0 ? 'disabled' : ''}>
+            Slot livello ${level} (${available}/${maximums[level]})${level > spell.livello ? ' · potenziato' : ''}
+          </button>`);
+      }
+    }
+    if (spell.rituale) {
+      options.push('<button type="button" class="btn" data-cast-ritual="1">🕯️ Rituale, senza slot (+10 min)</button>');
+    }
+  }
+  els.castContent.innerHTML = `
+    <h2>🔮 ${esc(spell.nome)}</h2>
+    <p class="muted">${spell.livello === 0 ? 'Trucchetto' : `Livello ${spell.livello}`} · ${esc(spell.tempoLancio)} · ${esc(spell.durata)}</p>
+    ${spell.concentrazione ? '<p>🎯 Richiede concentrazione: sostituirà quella attuale.</p>' : ''}
+    <div class="cast-options">${options.join('') || '<p class="empty">Nessuno slot disponibile.</p>'}</div>`;
+  els.castContent.querySelectorAll('[data-cast-slot]').forEach((button) => {
+    button.addEventListener('click', () => {
+      els.castDialog.close();
+      performCharacterCast(spell, Number(button.dataset.castSlot));
+    });
+  });
+  els.castContent.querySelector('[data-cast-ritual]')
+    ?.addEventListener('click', () => {
+      els.castDialog.close();
+      performCharacterCast(spell, 0, true);
+    });
+  openDialog(els.castDialog);
+}
+
+function openCombatCastDialog(combatant) {
+  const linked = combatant.kind === 'pg'
+    ? state.characters.find((c) => c.id === combatant.refId) : null;
+  if (linked) {
+    const prepared = linked.preparedSpells
+      .map((id) => spellsById.get(id)).filter(Boolean)
+      .sort((a, b) => a.livello - b.livello);
+    els.castContent.innerHTML = `
+      <h2>🔮 ${esc(combatant.name)} lancia…</h2>
+      <p class="muted">Slot e preparati di ${esc(linked.name)} (CD ${spellSaveDc(linked)}).</p>
+      <div class="cast-options">
+        ${prepared.map((spell) => `
+          <button type="button" class="btn" data-combat-cast-spell="${esc(spell.id)}">
+            ${esc(spell.nome)} · ${spell.livello === 0 ? 'trucchetto' : `liv. ${spell.livello}`}
+          </button>`).join('') || '<p class="empty">Nessun preparato.</p>'}
+      </div>`;
+    els.castContent.querySelectorAll('[data-combat-cast-spell]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const spell = spellsById.get(button.dataset.combatCastSpell);
+        state.activeCharacterId = linked.id;
+        openCastDialog(spell);
+      });
+    });
+    openDialog(els.castDialog);
+    return;
+  }
+
+  const casting = combatant.spellcasting;
+  if (!casting) return;
+  els.castContent.innerHTML = `
+    <h2>🔮 ${esc(combatant.name)} lancia…</h2>
+    <p class="muted">CD ${casting.dc} · ATK ${signed(casting.attack)} ·
+      slot: ${Array.from({ length: 9 }, (_, i) => i + 1)
+        .filter((level) => casting.slotsMax[level] > 0)
+        .map((level) => `liv. ${level} ${casting.slotsMax[level] - casting.slotsUsed[level]}/${casting.slotsMax[level]}`)
+        .join(' · ') || 'nessuno'}</p>
+    <div class="cast-options">
+      ${casting.spells.map((entry, index) => `
+        <button type="button" class="btn" data-enemy-cast="${index}">
+          ${esc(entry.name)} · ${entry.level === 0 ? 'trucchetto' : `liv. ${entry.level}`}
+        </button>`).join('')}
+    </div>`;
+  els.castContent.querySelectorAll('[data-enemy-cast]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const entry = casting.spells[Number(button.dataset.enemyCast)];
+      const spell = entry.spellId ? spellsById.get(entry.spellId) : null;
+      if (entry.level > 0) {
+        const availableLevel = Array.from({ length: 10 - entry.level }, (_, i) => entry.level + i)
+          .find((level) => casting.slotsUsed[level] < casting.slotsMax[level]);
+        if (!availableLevel) {
+          toast('Nessuno slot disponibile per questo incantesimo', true);
+          return;
+        }
+        casting.slotsUsed[availableLevel] += 1;
+      }
+      if (spell) {
+        addEffectToCombatant(combatant, spell, durationRounds(spell.durata));
+      }
+      logEvent(`${combatant.name} lancia ${entry.name}`);
+      els.castDialog.close();
+      persist();
+      renderAll();
+      toast(`${combatant.name} lancia ${entry.name}`);
+    });
+  });
+  openDialog(els.castDialog);
+}
+
+function doRest(kind) {
+  const c = character();
+  if (kind === 'long') {
+    c.slotsUsed = Object.fromEntries(
+      Array.from({ length: 9 }, (_, i) => [i + 1, 0]));
+    delete state.concentration[c.id];
+    for (const def of resourceDefinitions(c)) c.resources[def.key] = def.max;
+    c.currentHp = maxHp(c);
+    const combatant = characterCombatant(c.id);
+    if (combatant) combatant.currentHp = combatant.maxHp;
+    toast('🌙 Riposo lungo: slot, risorse e PF ripristinati');
+  } else {
+    if (CLASSES[c.class].type === 'warlock') {
+      c.slotsUsed = Object.fromEntries(
+        Array.from({ length: 9 }, (_, i) => [i + 1, 0]));
+    }
+    for (const def of resourceDefinitions(c)) {
+      if (def.recharge === 'short') c.resources[def.key] = def.max;
+    }
+    toast('☕ Riposo breve completato');
   }
   persist();
-  renderParty();
-  renderCombat();
+  renderAll();
+}
+
+/* ---------------- Impostazioni, profili, backup ---------------- */
+
+function renderSettings() {
+  els.settingsContent.innerHTML = `
+    <h2>⚙️ Impostazioni</h2>
+    <h3>Tema</h3>
+    <div class="chip-row">
+      ${THEMES.map((theme) => `
+        <button type="button" class="chip ${state.theme === theme ? 'active' : ''}"
+                data-settings-theme="${theme}">${THEME_LABELS[theme]}</button>`).join('')}
+    </div>
+
+    <h3>Campagne</h3>
+    ${state.campaigns.map((c) => `
+      <div class="encounter-row">
+        <div class="grow"><b>${esc(c.name)}</b>
+          <div class="muted">${c.partyIds.length} PG nel gruppo</div></div>
+        <button type="button" class="btn btn-small" data-settings-campaign="${esc(c.id)}">Apri</button>
+        <button type="button" class="btn btn-small" data-settings-rename-campaign="${esc(c.id)}">Rinomina</button>
+        ${state.campaigns.length > 1
+          ? `<button type="button" class="btn btn-small btn-danger" data-settings-delete-campaign="${esc(c.id)}">Elimina</button>` : ''}
+      </div>`).join('')}
+    <button type="button" class="btn" data-settings-new-campaign>➕ Nuova campagna</button>
+
+    <h3>Personaggi</h3>
+    ${state.characters.map((c) => `
+      <div class="encounter-row">
+        <div class="grow"><b>${esc(c.name)}</b>
+          <div class="muted">${esc(c.class)} · livello ${c.level}</div></div>
+        <button type="button" class="btn btn-small" data-settings-character="${esc(c.id)}">Apri</button>
+        ${state.characters.length > 1
+          ? `<button type="button" class="btn btn-small btn-danger" data-settings-delete-character="${esc(c.id)}">Elimina</button>` : ''}
+      </div>`).join('')}
+    <button type="button" class="btn" data-settings-new-character>➕ Nuovo personaggio</button>
+
+    <h3>Backup unico</h3>
+    <p class="muted">Un solo file con campagne, personaggi, combattimenti e tema.
+      L'importazione accetta anche i backup di DM Assistant e Grimorio.</p>
+    <div class="button-row">
+      <button type="button" class="btn btn-primary" data-settings-export>⬇️ Esporta</button>
+      <label class="btn file-label">⬆️ Importa
+        <input type="file" id="settings-import" accept="application/json" hidden>
+      </label>
+    </div>
+    <p class="muted">Bestiario: System Reference Document 5.1 di Wizards of the
+      Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
+      Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
+
+  els.settingsContent.querySelectorAll('[data-settings-theme]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.theme = button.dataset.settingsTheme;
+      persist();
+      renderAll();
+      renderSettings();
+    });
+  });
+  const on = (selector, handler) => els.settingsContent
+    .querySelectorAll(selector).forEach((button) => {
+      button.addEventListener('click', () => handler(button));
+    });
+  on('[data-settings-campaign]', (button) => {
+    state.activeCampaignId = button.dataset.settingsCampaign;
+    els.settingsDialog.close();
+    switchMode('master');
+  });
+  on('[data-settings-character]', (button) => {
+    state.activeCharacterId = button.dataset.settingsCharacter;
+    els.settingsDialog.close();
+    switchMode('character');
+  });
+  on('[data-settings-rename-campaign]', (button) => {
+    const target = state.campaigns.find((c) => c.id === button.dataset.settingsRenameCampaign);
+    const name = globalThis.prompt('Nome della campagna', target.name);
+    if (name?.trim()) {
+      target.name = name.trim();
+      persist(); renderAll(); renderSettings();
+    }
+  });
+  on('[data-settings-delete-campaign]', (button) => {
+    const target = state.campaigns.find((c) => c.id === button.dataset.settingsDeleteCampaign);
+    if (!globalThis.confirm(`Eliminare la campagna “${target.name}”? I personaggi restano.`)) return;
+    state.campaigns = state.campaigns.filter((c) => c.id !== target.id);
+    if (state.activeCampaignId === target.id) {
+      state.activeCampaignId = state.campaigns[0].id;
+    }
+    persist(); renderAll(); renderSettings();
+  });
+  on('[data-settings-delete-character]', (button) => {
+    const target = state.characters.find((c) => c.id === button.dataset.settingsDeleteCharacter);
+    if (!globalThis.confirm(`Eliminare il personaggio “${target.name}”?`)) return;
+    state.characters = state.characters.filter((c) => c.id !== target.id);
+    for (const c of state.campaigns) {
+      c.partyIds = c.partyIds.filter((id) => id !== target.id);
+      c.combatants = c.combatants.filter(
+        (x) => !(x.kind === 'pg' && x.refId === target.id));
+    }
+    if (state.activeCharacterId === target.id) {
+      state.activeCharacterId = state.characters[0].id;
+    }
+    persist(); renderAll(); renderSettings();
+  });
+  on('[data-settings-new-campaign]', () => {
+    const created = defaultCampaign({ name: `Campagna ${state.campaigns.length + 1}` });
+    state.campaigns.push(created);
+    state.activeCampaignId = created.id;
+    persist();
+    els.settingsDialog.close();
+    switchMode('master');
+    toast('Nuova campagna creata');
+  });
+  on('[data-settings-new-character]', () => {
+    const created = defaultCharacter({ name: `Personaggio ${state.characters.length + 1}` });
+    state.characters.push(created);
+    state.activeCharacterId = created.id;
+    persist();
+    els.settingsDialog.close();
+    switchMode('character');
+    ui.tab = 'sheet';
+    renderAll();
+    toast('Nuovo personaggio creato');
+  });
+  on('[data-settings-export]', () => {
+    const blob = new Blob([exportState(state)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tavolo-arcano-backup.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    toast('Backup esportato');
+  });
+  $('#settings-import').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      state = importState(await file.text());
+      ui.tab = state.mode === 'character' ? 'cast' : 'search';
+      persist();
+      els.settingsDialog.close();
+      renderAll();
+      toast('Backup importato');
+    } catch (error) {
+      toast(`Importazione fallita: ${error.message}`, true);
+    }
+  });
+}
+$('#settings-btn').addEventListener('click', () => {
+  renderSettings();
+  openDialog(els.settingsDialog);
 });
 
-els.partyList.addEventListener('change', (event) => {
-  const input = event.target.closest('[data-field]');
-  if (!input) return;
-  const card = input.closest('[data-pg]');
-  const index = state.party.findIndex((p) => p.id === card.dataset.pg);
-  if (index === -1) return;
-  const draft = structuredClone(state.party[index]);
-  const [parent, child] = input.dataset.field.split('.');
-  if (child) draft[parent][child] = input.value;
-  else draft[parent] = input.value;
-  const pg = sanitizePg(draft);
-  pg.active = state.party[index].active;
-  state.party[index] = pg;
-  syncCombatantWithPg(pg);
+/* ---------------- Azioni ---------------- */
+
+function saveSheet() {
+  const c = character();
+  const value = (selector) => $(selector)?.value;
+  c.name = value('#sheet-name')?.trim() || c.name;
+  c.class = value('#sheet-class') ?? c.class;
+  c.level = clamp(Number(value('#sheet-level')) || c.level, 1, 20);
+  c.race = value('#sheet-race') ?? c.race;
+  c.alignment = value('#sheet-alignment') ?? c.alignment;
+  c.hpBase = Math.max(1, Number(value('#sheet-hp-base')) || c.hpBase);
+  c.baseAc = Number(value('#sheet-ac-base')) || 0;
+  c.xp = Math.max(0, Number(value('#sheet-xp')) || 0);
+  document.querySelectorAll('[data-sheet-ability]').forEach((input) => {
+    c.stats[input.dataset.sheetAbility] = clamp(Number(input.value) || 10, 1, 30);
+  });
+  c.currentHp = clamp(Number(value('#sheet-hp-current')) || 0, 0, maxHp(c));
+  c.manualSlotMode = $('#sheet-manual-mode')?.checked === true;
+  document.querySelectorAll('[data-sheet-slots]').forEach((input) => {
+    const target = c.manualSlotMode ? c.manualSlots : c.customSlotBonus;
+    target[input.dataset.sheetSlots] = clamp(Number(input.value) || 0, 0, 10);
+  });
+  c.bonusCantrips = clamp(Number(value('#sheet-bonus-cantrips')) || 0, 0, 10);
+  c.notes = value('#sheet-notes') ?? c.notes;
+  Object.assign(c, sanitizeCharacter(c));
+  const combatant = characterCombatant(c.id);
+  if (combatant) {
+    combatant.name = c.name;
+    combatant.maxHp = maxHp(c);
+    combatant.currentHp = c.currentHp;
+    combatant.ac = armorClass(c);
+  }
   persist();
-  renderParty();
-  renderCombat();
+  renderAll();
+  toast('Scheda salvata');
+}
+
+const actions = {
+  'monster-detail': (id) => showMonsterDetail(monstersById.get(id)),
+  'spell-detail': (id) => showSpellDetail(spellsById.get(id)),
+  'cast-spell': (id) => {
+    els.detailDialog.close();
+    openCastDialog(spellsById.get(id));
+  },
+  'toggle-prepared': (id) => {
+    const c = character();
+    c.preparedSpells = c.preparedSpells.includes(id)
+      ? c.preparedSpells.filter((x) => x !== id) : [...c.preparedSpells, id];
+    persist(); renderAll();
+  },
+  'toggle-favorite': (id) => {
+    const c = character();
+    c.favoriteSpells = c.favoriteSpells.includes(id)
+      ? c.favoriteSpells.filter((x) => x !== id) : [...c.favoriteSpells, id];
+    persist(); renderAll();
+  },
+  'encounter-add': (id) => {
+    const c = campaign();
+    c.encounter[id] = clamp((c.encounter[id] ?? 0) + 1, 0, 50);
+    persist();
+    if (ui.tab === 'encounter') renderAll();
+    toast(`${monstersById.get(id)?.name ?? 'Mostro'} aggiunto all'incontro (×${c.encounter[id]})`);
+  },
+  'encounter-remove': (id) => {
+    const c = campaign();
+    c.encounter[id] = (c.encounter[id] ?? 0) - 1;
+    if (c.encounter[id] <= 0) delete c.encounter[id];
+    persist(); renderAll();
+  },
+  'encounter-clear': () => {
+    campaign().encounter = {};
+    persist(); renderAll();
+  },
+  'encounter-start': () => {
+    const c = campaign();
+    for (const [monsterId, qty] of Object.entries(c.encounter)) {
+      const monster = monstersById.get(monsterId);
+      if (!monster) continue;
+      for (let i = 0; i < qty; i += 1) {
+        addMonsterToCombat(monster, qty > 1 ? ` ${i + 1}` : '');
+      }
+    }
+    c.encounter = {};
+    sortCombatants();
+    c.round = 1;
+    c.turnIndex = 0;
+    logEvent('Nuovo incontro iniziato');
+    ui.tab = 'combat';
+    persist(); renderAll();
+    toast('Incontro in combattimento ⚔️');
+  },
+  'combat-add-monster': (id) => {
+    const monster = monstersById.get(id);
+    if (!monster) return;
+    const sameName = campaign().combatants
+      .filter((x) => x.refId === id).length;
+    addMonsterToCombat(monster, sameName ? ` ${sameName + 1}` : '');
+    sortCombatants();
+    persist();
+    toast(`${monster.name} in combattimento`);
+    if (ui.tab === 'combat') renderAll();
+  },
+  'combat-add-party': () => {
+    const c = campaign();
+    let added = 0;
+    for (const p of partyCharacters()) {
+      if (c.combatants.some((x) => x.kind === 'pg' && x.refId === p.id)) continue;
+      c.combatants.push(sanitizeCombatant({
+        kind: 'pg', refId: p.id, name: p.name,
+        initiative: rollInitiative(p.stats.dex), dex: p.stats.dex,
+        ac: armorClass(p), maxHp: maxHp(p), currentHp: p.currentHp,
+      }));
+      added += 1;
+    }
+    sortCombatants();
+    persist(); renderAll();
+    toast(added ? `${added} PG aggiunti` : 'Il gruppo è già in combattimento');
+  },
+  'roll-initiative': () => {
+    for (const combatant of campaign().combatants) {
+      combatant.initiative = rollInitiative(combatant.dex);
+    }
+    sortCombatants();
+    campaign().turnIndex = 0;
+    persist(); renderAll();
+  },
+  'next-turn': () => { nextTurn(); persist(); renderAll(); },
+  'combat-reset': () => {
+    const c = campaign();
+    c.combatants = c.combatants.filter((x) => x.kind === 'pg');
+    c.round = 1;
+    c.turnIndex = 0;
+    persist(); renderAll();
+    toast('Mostri rimossi dal combattimento');
+  },
+  'combat-remove': (id) => {
+    const c = campaign();
+    c.combatants = c.combatants.filter((x) => x.id !== id);
+    c.turnIndex = clamp(c.turnIndex, 0, Math.max(0, c.combatants.length - 1));
+    persist(); renderAll();
+  },
+  'combat-hp': (id, button) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    if (combatant) applyCombatHp(combatant, Number(button.dataset.delta));
+    persist(); renderAll();
+  },
+  'combat-hp-custom': (id, button) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    const amount = Math.abs(Number($(`#hp-amount-${cssEscape(id)}`)?.value) || 0);
+    if (combatant && amount) {
+      applyCombatHp(combatant, amount * Number(button.dataset.sign));
+    }
+    persist(); renderAll();
+  },
+  'claim-xp': (id) => {
+    const c = campaign();
+    const combatant = c.combatants.find((x) => x.id === id);
+    if (!combatant) return;
+    c.xpPool += combatant.xp;
+    logEvent(`${combatant.name} sconfitto: +${combatant.xp} XP nel bottino`);
+    c.combatants = c.combatants.filter((x) => x.id !== id);
+    c.turnIndex = clamp(c.turnIndex, 0, Math.max(0, c.combatants.length - 1));
+    persist(); renderAll();
+    toast(`⭐ +${combatant.xp} XP nel bottino`);
+  },
+  'assign-xp': () => {
+    const c = campaign();
+    const recipients = [...document.querySelectorAll('.xp-recipient:checked')]
+      .map((input) => state.characters.find((p) => p.id === input.value))
+      .filter(Boolean);
+    if (!recipients.length) { toast('Seleziona almeno un PG', true); return; }
+    const { share, remaining } = splitXp(c.xpPool, recipients.length);
+    for (const recipient of recipients) recipient.xp += share;
+    c.xpPool = remaining;
+    logEvent(`Assegnati ${share} XP a testa a ${recipients.map((r) => r.name).join(', ')}`);
+    persist(); renderAll();
+    toast(`⭐ ${share} XP a testa${remaining ? `, ${remaining} restano nel bottino` : ''}`);
+  },
+  'condition-add': (id) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    const name = $(`#condition-${cssEscape(id)}`)?.value;
+    const rounds = Number($(`#condition-rounds-${cssEscape(id)}`)?.value);
+    if (combatant && name) {
+      combatant.conditions.push({
+        name, roundsLeft: rounds > 0 ? rounds : null,
+      });
+    }
+    persist(); renderAll();
+  },
+  'condition-remove': (id, button) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    combatant?.conditions.splice(Number(button.dataset.index), 1);
+    persist(); renderAll();
+  },
+  'effect-remove': (id, button) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    const removed = combatant?.effects.splice(Number(button.dataset.index), 1)[0];
+    if (removed?.concentration && combatant.kind === 'pg') {
+      delete state.concentration[combatant.refId];
+    }
+    persist(); renderAll();
+  },
+  'combat-cast': (id) => {
+    const combatant = campaign().combatants.find((x) => x.id === id);
+    if (combatant) openCombatCastDialog(combatant);
+  },
+  'party-create': () => {
+    const created = defaultCharacter({ name: `PG ${state.characters.length + 1}` });
+    state.characters.push(created);
+    campaign().partyIds.push(created.id);
+    state.activeCharacterId = created.id;
+    persist();
+    switchMode('character');
+    ui.tab = 'sheet';
+    renderAll();
+  },
+  'party-add-existing': () => {
+    const id = $('#party-add-select')?.value;
+    if (id && !campaign().partyIds.includes(id)) campaign().partyIds.push(id);
+    persist(); renderAll();
+  },
+  'party-remove': (id) => {
+    campaign().partyIds = campaign().partyIds.filter((x) => x !== id);
+    persist(); renderAll();
+  },
+  'open-character': (id) => {
+    state.activeCharacterId = id;
+    persist();
+    switchMode('character');
+  },
+  'filter-level': (id, button) => {
+    const level = Number(button.dataset.level);
+    const levels = ui.spellFilters.levels;
+    ui.spellFilters.levels = levels.includes(level)
+      ? levels.filter((x) => x !== level) : [...levels, level];
+    renderAll();
+  },
+  'filter-toggle': (id, button) => {
+    const key = button.dataset.key;
+    ui.spellFilters[key] = !ui.spellFilters[key];
+    renderAll();
+  },
+  'slot-dot': (id, button) => {
+    const c = character();
+    const level = Number(button.dataset.level);
+    const index = Number(button.dataset.index);
+    const maximum = slotMaximums(c)[level];
+    const available = maximum - c.slotsUsed[level];
+    c.slotsUsed[level] = index < available
+      ? maximum - index : maximum - index - 1;
+    persist(); renderAll();
+  },
+  'resource-delta': (id, button) => {
+    const c = character();
+    const def = resourceDefinitions(c).find((d) => d.key === button.dataset.key);
+    if (def) {
+      c.resources[def.key] = clamp(
+        (c.resources[def.key] ?? def.max) + Number(button.dataset.delta), 0, def.max);
+    }
+    persist(); renderAll();
+  },
+  'short-rest': () => doRest('short'),
+  'long-rest': () => doRest('long'),
+  'sheet-save': () => saveSheet(),
+  'list-add': (id, button) => {
+    const key = button.dataset.key;
+    const input = $(`#list-input-${cssEscape(key)}`);
+    const item = input?.value.trim();
+    if (!item) return;
+    const c = character();
+    c.lists[key] = [...(c.lists[key] ?? []), item];
+    persist(); renderAll();
+  },
+  'list-remove': (id, button) => {
+    const c = character();
+    c.lists[button.dataset.key]?.splice(Number(button.dataset.index), 1);
+    persist(); renderAll();
+  },
+};
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const action = actions[button.dataset.action];
+  if (action) action(button.dataset.id, button);
+});
+
+let searchTimer;
+document.addEventListener('input', (event) => {
+  const { id, value } = event.target;
+  if (id === 'master-query') {
+    ui.masterQuery = value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderSearchResults, 120);
+  }
+  if (id === 'archive-query') {
+    ui.spellFilters.query = value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderArchiveResults, 120);
+  }
+});
+
+document.addEventListener('change', (event) => {
+  const target = event.target;
+  if (target.id === 'master-kind') { ui.masterKind = target.value; renderSearchResults(); }
+  if (target.id === 'monster-type') { ui.monsterType = target.value; renderSearchResults(); }
+  if (target.id === 'max-cr') { ui.maxCr = target.value; renderSearchResults(); }
+  if (target.id === 'archive-class') { ui.spellFilters.className = target.value; renderArchiveResults(); }
+  if (target.id === 'archive-school') { ui.spellFilters.school = target.value; renderArchiveResults(); }
+  if (target.dataset.initiative) {
+    const combatant = campaign().combatants
+      .find((x) => x.id === target.dataset.initiative);
+    if (combatant) {
+      combatant.initiative = Number(target.value) || 0;
+      sortCombatants();
+      persist(); renderAll();
+    }
+  }
+  const partyField = (attribute, apply) => {
+    const id = target.dataset[attribute];
+    if (!id) return;
+    const p = state.characters.find((x) => x.id === id);
+    if (p) { apply(p); persist(); renderAll(); }
+  };
+  partyField('partyHp', (p) => {
+    p.currentHp = clamp(Number(target.value) || 0, 0, maxHp(p));
+    const combatant = characterCombatant(p.id);
+    if (combatant) combatant.currentHp = p.currentHp;
+  });
+  partyField('partyLevel', (p) => {
+    p.level = clamp(Number(target.value) || 1, 1, 20);
+    Object.assign(p, sanitizeCharacter(p));
+  });
+  partyField('partyXp', (p) => { p.xp = Math.max(0, Number(target.value) || 0); });
 });
 
 /* ---------------- Avvio ---------------- */
 
 async function init() {
-  renderParty();
-  renderCombat();
+  applyTheme();
+  renderHeader();
   try {
-    const loaded = await loadDatabase();
-    database = loaded;
-    if (loaded.failures.length) {
-      showNotice(`Alcuni database non sono stati caricati: ${loaded.failures.join(', ')}`);
+    const database = await loadDatabase();
+    monsters = database.monsters;
+    spells = database.spells;
+    monstersById = new Map(monsters.map((m) => [m.id, m]));
+    spellsById = new Map(spells.map((s) => [s.id, s]));
+    if (database.failures.length) {
+      showNotice(`Alcuni file di dati non si sono caricati (${database.failures.join(', ')}). `
+        + 'Se sei offline, ricarica una volta con la rete attiva.');
     }
   } catch (error) {
-    console.error('Errore di caricamento database', error);
-    showNotice('Impossibile caricare i database. Controlla la connessione e ricarica.');
+    showNotice(`Database non caricato: ${error.message}`);
   }
-  renderSearch();
-}
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((error) => {
-      console.error('Registrazione service worker fallita', error);
-    });
-  });
+  persist();
+  renderAll();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 
 init();

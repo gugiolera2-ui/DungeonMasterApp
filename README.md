@@ -1,54 +1,65 @@
-# DM Assistant
+# Tavolo Arcano — D&D 5e
 
-Strumento per Dungeon Master (D&D 3.5 e 5e) pensato per il telefono:
-ricerca di mostri e incantesimi, tracker di combattimento con iniziativa,
-round e turni, gestione del party e divisione degli XP. Funziona offline
-come PWA installabile.
+Un'unica PWA da tavolo che fonde **DM Assistant** e **Grimorio**:
+modalità **Master** (ricerca, costruttore di incontri, combattimento,
+gruppo) e modalità **Personaggio** (grimorio completo), con profili
+multipli: più campagne e più personaggi nella stessa app.
 
-È un sito statico senza dipendenze e senza build: si pubblica così com'è
-(per esempio con GitHub Pages) e si prova in locale con un qualsiasi
-server statico:
+Solo D&D 5e: le regole 3.5 sono state abbandonate nella fusione.
 
-```sh
-python3 -m http.server 8000
-# poi apri http://localhost:8000
-```
+## Funzioni
 
-## Struttura
+- **Database unico**: 385 incantesimi e 340 mostri (bestiario SRD 5.1
+  completo più le varianti custom), ricerca anche con sinonimi italiani
+  ("drago", "orco", "scheletro").
+- **Costruttore di incontri**: budget XP, moltiplicatore e difficoltà
+  calcolati sulle soglie del gruppo; invio in combattimento in un tocco.
+- **Combattimento**: iniziativa, round e turno, PF sincronizzati col
+  gruppo, condizioni con scadenza a round, effetti e durate degli
+  incantesimi nel tracker, tiro salvezza di concentrazione ricordato
+  quando chi si concentra subisce danni.
+- **Incantatori nemici**: i mostri con Spellcasting (33 nel bestiario)
+  hanno preparati e slot propri, consumati lanciando dal tracker.
+- **Grimorio**: preparati, preferiti, lancio con slot/potenziamento/
+  rituale, concentrazione, risorse di classe, riposi, cinque temi.
+- **Profili e backup unico**: campagne e personaggi separati; un solo
+  file di backup esportabile/importabile (accetta anche i backup delle
+  due app precedenti).
+- **Migrazione automatica**: al primo avvio importa gruppo/combattimento
+  da DM Assistant (`dm_assistant_v2`, legacy `dm_*`) e personaggio/tema
+  da Grimorio (`grimorio_v2`, legacy `character`).
+- **Offline**: PWA con precache completo di codice e database.
 
-| File | Ruolo |
-| --- | --- |
-| `index.html` | Scheletro statico delle tre sezioni (Cerca, Combat, PG) |
-| `css/style.css` | Tutti gli stili (niente stili inline nel JS) |
-| `js/app.js` | Rendering e gestione eventi |
-| `js/core/rules.js` | Regole pure: modificatori, PF, CA, GS, XP, tiri |
-| `js/core/state.js` | Stato versionato, persistenza e migrazione dai vecchi dati |
-| `js/core/data.js` | Caricamento e ricerca nei database JSON |
-| `data/monsters/`, `data/spells/` | Database divisi per edizione e fascia |
-| `sw.js` | Service worker: precache completa, funzionamento offline |
+## Architettura
 
-I dati di sessione (party, combattimento, XP, diario) vivono in
-`localStorage` sotto la chiave `dm_assistant_v2`. Al primo avvio vengono
-importati automaticamente i dati salvati dalla versione precedente
-(chiavi `dm_party`, `dm_active_pgs`, `dm_total_xp`, `dm_log`).
+Vanilla JavaScript, nessun build step.
 
-Note sul modello dei dati:
+- `index.html` — guscio statico, dialoghi nativi.
+- `css/style.css` — stili e cinque temi.
+- `js/app.js` — sola interfaccia, eventi delegati.
+- `js/core/rules.js` — regole pure 5e: slot, CD, risorse, GS/XP,
+  soglie incontro, durate, concentrazione.
+- `js/core/state.js` — stato versionato con profili, sanitizzazione,
+  migrazioni, backup.
+- `js/core/data.js` — caricamento database e ricerca.
+- `data/monsters/`, `data/spells/` — database JSON.
+- `sw.js` — service worker; alzare `APP_VERSION` a ogni rilascio.
 
-- `hpBase` di un PG è la base senza bonus Costituzione; i PF massimi sono
-  `hpBase + livello × mod. Cos`, calcolati in un unico posto (`maxHp`).
-- Gli XP dei mostri seguono la tabella standard per GS e finiscono in un
-  "bottino" da dividere tra i PG selezionati; il resto della divisione
-  resta nel bottino.
-- Un mostro a 0 PF resta in campo come "a terra": gli XP si riscuotono
-  esplicitamente, così un tocco sbagliato non fa sparire nessuno.
+## Sviluppo
 
-## Test
-
-```sh
+```bash
+python3 -m http.server 8000   # poi apri http://localhost:8000
 node --test tests/*.test.mjs
 ```
 
-## Pubblicare una nuova versione
+Lo stato vive in `localStorage` sotto la chiave `tavolo_arcano_v1`.
 
-Aumenta `APP_VERSION` in `sw.js`: i client scaricheranno i file nuovi e
-la vecchia cache verrà rimossa.
+## Crediti e licenza dei dati
+
+Il bestiario include materiale del **System Reference Document 5.1**
+di Wizards of the Coast LLC, distribuito con licenza
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/),
+in forma machine-readable dal progetto
+[5e-bits/5e-database](https://github.com/5e-bits/5e-database).
+Gli incantesimi provengono dal Grimorio dell'autore.
+App fan-made non ufficiale, senza affiliazione con Wizards of the Coast.

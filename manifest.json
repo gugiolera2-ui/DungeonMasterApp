@@ -1,25 +1,14 @@
 {
-    "background_color": "#121212",
-    "categories": [
-        "entertainment",
-        "productivity",
-        "games"
-    ],
-    "description": "Strumento per Dungeon Master: mostri, incantesimi, combattimento, party ed esperienza.",
-    "display": "standalone",
-    "icons": [
-        {
-            "purpose": "any maskable",
-            "sizes": "any",
-            "src": "./icons/icon.svg",
-            "type": "image/svg+xml"
-        }
-    ],
-    "lang": "it",
-    "name": "DM Assistant",
-    "orientation": "portrait-primary",
-    "scope": "./",
-    "short_name": "DM Assistant",
-    "start_url": "./index.html",
-    "theme_color": "#121212"
+  "name": "Tavolo Arcano — D&D 5e",
+  "short_name": "Tavolo Arcano",
+  "description": "Master e personaggio in un'unica app: mostri, incantesimi, incontri, combattimento e grimorio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1a1a1a",
+  "background_color": "#1a1a1a",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }
