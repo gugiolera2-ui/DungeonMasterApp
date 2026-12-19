@@ -11,7 +11,8 @@ import {
   spellSaveDc, splitXp, xpForCr,
 } from './core/rules.js';
 import {
-  THEMES, defaultCampaign, defaultCharacter, exportState, importState,
+  THEMES, applyGrimorioImport, defaultCampaign, defaultCharacter,
+  exportState, importState,
   loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
 } from './core/state.js';
 import {
@@ -1582,7 +1583,26 @@ document.addEventListener('change', (event) => {
 
 /* ---------------- Avvio ---------------- */
 
+function importFromHash() {
+  // Il Grimorio vive su un'altra origine: il suo redirect passa il
+  // personaggio nel frammento URL (mai inviato al server), qui lo
+  // importiamo e puliamo subito la barra degli indirizzi.
+  const match = globalThis.location?.hash.match(/#import-grimorio=([A-Za-z0-9_-]+)/);
+  if (!match) return false;
+  try {
+    const base64 = match[1].replaceAll('-', '+').replaceAll('_', '/');
+    const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+    const raw = JSON.parse(new TextDecoder().decode(bytes));
+    state = applyGrimorioImport(state, raw);
+    history.replaceState(null, '', location.pathname + location.search);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function init() {
+  const imported = importFromHash();
   applyTheme();
   renderHeader();
   try {
@@ -1600,6 +1620,7 @@ async function init() {
   }
   persist();
   renderAll();
+  if (imported) toast('🧙 Personaggio importato dal Grimorio');
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

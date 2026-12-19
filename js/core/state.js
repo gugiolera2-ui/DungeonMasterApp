@@ -288,6 +288,12 @@ function migrateGrimorio(raw, state) {
   return true;
 }
 
+/** Applica un personaggio Grimorio proveniente dall'altra origine. */
+export function applyGrimorioImport(state, raw) {
+  const migrated = migrateGrimorio(raw, state);
+  return migrated ? sanitizeState(state) : state;
+}
+
 function readJson(storage, key) {
   try {
     const text = storage.getItem(key);
