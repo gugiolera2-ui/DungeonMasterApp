@@ -1,5 +1,7 @@
 # Tavolo Arcano — D&D 5e
 
+Copyright © 2026 Antonio Zuccolo ([@gugiolera2-ui](https://github.com/gugiolera2-ui))
+
 Un'unica PWA da tavolo che fonde **DM Assistant** e **Grimorio**:
 modalità **Master** (ricerca, costruttore di incontri, combattimento,
 gruppo) e modalità **Personaggio** (grimorio completo), con profili

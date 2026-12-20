@@ -1215,7 +1215,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.1 · Bestiario: System Reference Document 5.1 di Wizards of the
+    <p class="muted">Tavolo Arcano v1.3.2 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 · Bestiario: System Reference Document 5.1 di Wizards of the
       Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
       Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
 
