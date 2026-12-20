@@ -62,6 +62,48 @@ export async function loadDatabase(fetchFn = fetch) {
   return { monsters, spells, failures };
 }
 
+// Ricerca fuzzy leggera (stile Fuse.js, senza dipendenze): un termine
+// corrisponde se è contenuto, è una sottosequenza, o dista poche lettere
+// da una parola del testo (refusi). Punteggio più alto = migliore.
+function levenshtein(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const next = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1,
+        prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = next;
+    }
+  }
+  return row[b.length];
+}
+
+function isSubsequence(term, word) {
+  let i = 0;
+  for (const ch of word) if (ch === term[i]) i += 1;
+  return i === term.length;
+}
+
+export function fuzzyScore(term, haystack) {
+  if (!term) return 1;
+  if (haystack.includes(term)) return 100 - haystack.indexOf(term);
+  let best = 0;
+  for (const word of haystack.split(/[^a-z0-9]+/).filter(Boolean)) {
+    if (word.startsWith(term)) best = Math.max(best, 80);
+    else if (term.length >= 3 && isSubsequence(term, word)) {
+      best = Math.max(best, 50);
+    } else if (term.length >= 4) {
+      const distance = levenshtein(term, word);
+      const allowed = term.length >= 5 ? 2 : 1;
+      if (distance <= allowed) best = Math.max(best, 60 - distance * 10);
+    }
+  }
+  return best;
+}
+
 function tokens(query) {
   return normalizeText(query).split(/\s+/).filter(Boolean)
     .map((token) => MONSTER_SYNONYMS[token] ?? token);
@@ -69,36 +111,48 @@ function tokens(query) {
 
 export function searchMonsters(monsters, { query = '', type = 'all', maxCr = null } = {}) {
   const terms = tokens(query);
-  return monsters.filter((monster) => {
-    if (type !== 'all' && monster.type !== type) return false;
-    if (maxCr !== null && monster.cr > maxCr) return false;
-    if (!terms.length) return true;
+  const scored = [];
+  for (const monster of monsters) {
+    if (type !== 'all' && monster.type !== type) continue;
+    if (maxCr !== null && monster.cr > maxCr) continue;
+    if (!terms.length) { scored.push([0, monster]); continue; }
     const haystack = normalizeText([
       monster.name, monster.name_en, monster.type, monster.subtype, monster.alignment,
       (monster.environment ?? []).join(' '),
     ].join(' '));
-    return terms.every((term) => haystack.includes(term));
-  });
+    const scores = terms.map((term) => fuzzyScore(term, haystack));
+    if (scores.every((score) => score > 0)) {
+      scored.push([scores.reduce((a, b) => a + b, 0), monster]);
+    }
+  }
+  if (terms.length) scored.sort((a, b) => b[0] - a[0]);
+  return scored.map(([, monster]) => monster);
 }
 
 export function searchSpells(spells, filters, character) {
   const terms = normalizeText(filters.query).split(/\s+/).filter(Boolean);
   const classKey = filters.className === 'all'
     ? null : CLASS_DATA_KEY[filters.className] ?? filters.className.toLowerCase();
-  return spells.filter((spell) => {
-    if (filters.levels.length && !filters.levels.includes(spell.livello)) return false;
-    if (classKey && !spell.lanciatori.includes(classKey)) return false;
-    if (filters.school !== 'all' && spell.scuola !== filters.school) return false;
-    if (filters.onlyPrepared && !character.preparedSpells.includes(spell.id)) return false;
-    if (filters.onlyFavorites && !character.favoriteSpells.includes(spell.id)) return false;
-    if (filters.onlyRitual && !spell.rituale) return false;
-    if (filters.onlyConcentration && !spell.concentrazione) return false;
-    if (terms.length) {
-      const haystack = normalizeText([
-        spell.nome, spell.scuola, spell.lanciatori.join(' '), spell.descrizione,
-      ].join(' '));
-      if (!terms.every((term) => haystack.includes(term))) return false;
+  const scored = [];
+  for (const spell of spells) {
+    if (filters.levels.length && !filters.levels.includes(spell.livello)) continue;
+    if (classKey && !spell.lanciatori.includes(classKey)) continue;
+    if (filters.school !== 'all' && spell.scuola !== filters.school) continue;
+    if (filters.onlyPrepared && !character.preparedSpells.includes(spell.id)) continue;
+    if (filters.onlyFavorites && !character.favoriteSpells.includes(spell.id)) continue;
+    if (filters.onlyRitual && !spell.rituale) continue;
+    if (filters.onlyConcentration && !spell.concentrazione) continue;
+    if (!terms.length) { scored.push([0, spell]); continue; }
+    // Fuzzy su nome/scuola/classi; nella descrizione solo corrispondenza esatta.
+    const title = normalizeText(
+      [spell.nome, spell.scuola, spell.lanciatori.join(' ')].join(' '));
+    const description = normalizeText(spell.descrizione);
+    const scores = terms.map((term) => Math.max(
+      fuzzyScore(term, title), description.includes(term) ? 40 : 0));
+    if (scores.every((score) => score > 0)) {
+      scored.push([scores.reduce((a, b) => a + b, 0), spell]);
     }
-    return true;
-  });
+  }
+  if (terms.length) scored.sort((a, b) => b[0] - a[0]);
+  return scored.map(([, spell]) => spell);
 }

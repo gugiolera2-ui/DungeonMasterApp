@@ -101,3 +101,31 @@ test('ricerca mostri con sinonimi italiani', () => {
   assert.equal(searchMonsters(monsters, { query: 'drago' }).length, 1);
   assert.equal(searchMonsters(monsters, { maxCr: 1 }).length, 1);
 });
+
+test('dadi cliccabili: espressioni e totale', async () => {
+  const { rollDiceExpression } = await import('../js/core/rules.js');
+  const seq = [0, 0.5, 0.99];
+  let i = 0;
+  const result = rollDiceExpression('2d6+3', () => seq[i++]);
+  assert.deepEqual(result.rolls, [1, 4]);
+  assert.equal(result.total, 8);
+  assert.equal(rollDiceExpression('8d6', () => 0).total, 8);
+  assert.equal(rollDiceExpression('1d20+5', () => 0.99).total, 25);
+  assert.equal(rollDiceExpression('niente'), null);
+});
+
+test('ricerca fuzzy: refusi e ordine', async () => {
+  const { searchSpells } = await import('../js/core/data.js');
+  const spells = [
+    { id: 'a', nome: 'Palla di Fuoco', livello: 3, scuola: 'Invocazione', lanciatori: ['mago'], descrizione: 'Esplode.', rituale: false, concentrazione: false },
+    { id: 'b', nome: 'Muro di Fuoco', livello: 4, scuola: 'Invocazione', lanciatori: ['mago'], descrizione: 'Brucia.', rituale: false, concentrazione: true },
+  ];
+  const character = { preparedSpells: [], favoriteSpells: [] };
+  const filters = { levels: [], className: 'all', school: 'all', onlyPrepared: false, onlyFavorites: false, onlyRitual: false, onlyConcentration: false };
+  assert.equal(searchSpells(spells, { ...filters, query: 'palal fuco' }, character)[0].id, 'a');
+  assert.equal(searchSpells(spells, { ...filters, query: 'palla' }, character)[0].id, 'a');
+  assert.equal(searchSpells(spells, { ...filters, query: 'xyzq' }, character).length, 0);
+  const monsters = [{ name: 'Scheletro', name_en: 'Skeleton', type: 'non morto', cr: 0.25 }];
+  assert.equal(searchMonsters(monsters, { query: 'scheltro' }).length, 1);
+  assert.equal(searchMonsters(monsters, { query: 'skeleton' }).length, 1);
+});

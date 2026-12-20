@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.2.0';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [

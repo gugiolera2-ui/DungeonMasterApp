@@ -282,6 +282,24 @@ export function rollMonsterHp(monster, random = Math.random) {
   return Math.max(1, Math.round(average * (0.8 + random() * 0.4)));
 }
 
+/** Tira un'espressione tipo "2d6+3", "1d20+5", "8d6". Null se non valida. */
+export function rollDiceExpression(expression, random = Math.random) {
+  const match = String(expression ?? '').replace(/\s/g, '')
+    .match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+  if (!match) return null;
+  const count = Math.min(100, Number(match[1]));
+  const sides = Number(match[2]);
+  const modifier = match[3] ? Number(match[3]) : 0;
+  if (count < 1 || sides < 2 || sides > 1000) return null;
+  const rolls = Array.from({ length: count },
+    () => Math.floor(random() * sides) + 1);
+  return {
+    expression: `${count}d${sides}${modifier ? (modifier > 0 ? `+${modifier}` : modifier) : ''}`,
+    rolls, modifier,
+    total: rolls.reduce((sum, roll) => sum + roll, 0) + modifier,
+  };
+}
+
 export function rollInitiative(dexScore, random = Math.random) {
   return Math.floor(random() * 20) + 1 + abilityMod(dexScore);
 }

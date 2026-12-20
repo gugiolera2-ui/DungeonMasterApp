@@ -7,7 +7,7 @@ import {
   abilityMod, armorClass, clamp, concentrationDc, durationRounds,
   evaluateEncounter, formatCr, listDefinitions, maxCantrips, maxHp,
   maxPrepared, primaryAbility, proficiencyBonus, resourceDefinitions,
-  rollInitiative, rollMonsterHp, slotMaximums, spellAttackBonus,
+  rollDiceExpression, rollInitiative, rollMonsterHp, slotMaximums, spellAttackBonus,
   spellSaveDc, splitXp, xpForCr,
 } from './core/rules.js';
 import {
@@ -64,12 +64,23 @@ const cssEscape = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
 function persist() { saveState(state); }
 
 let toastTimer;
-function toast(message, isError = false) {
+function toast(message, isError = false, duration = 3000) {
   els.toast.textContent = message;
   els.toast.className = `toast${isError ? ' error' : ''}`;
   els.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3000);
+  toastTimer = setTimeout(() => { els.toast.hidden = true; }, duration);
+}
+
+// Testo con dadi cliccabili: "2d6+3", "8d6", "+5 a colpire" (tira 1d20+5).
+function richText(value) {
+  return esc(value)
+    .replace(/(\d+)d(\d+)(\s*[+-]\s*\d+)?/gi, (match) => {
+      const expr = match.replace(/\s/g, '');
+      return `<button type="button" class="dice-roll" data-action="roll-dice" data-expr="${expr}" title="Tira ${expr}">🎲 ${match}</button>`;
+    })
+    .replace(/([+-]\d+)(?=\s+(?:a colpire|al tiro per colpire))/g, (match) =>
+      `<button type="button" class="dice-roll" data-action="roll-dice" data-expr="1d20${match}" title="Tira per colpire">🎲 ${match}</button>`);
 }
 function showNotice(text) {
   els.notice.textContent = text;
@@ -849,14 +860,14 @@ function showMonsterDetail(monster) {
   const list = (title, items) => items?.length ? `
     <h3>${title}</h3>
     <div class="action-list">
-      ${items.map((item) => `<p><b>${esc(item.name)}.</b> ${esc(item.desc)}</p>`).join('')}
+      ${items.map((item) => `<p><b>${esc(item.name)}.</b> ${richText(item.desc)}</p>`).join('')}
     </div>` : '';
   els.detailContent.innerHTML = `
     <h2>${esc(monster.name)}</h2>${monster.name_en && monster.name_en !== monster.name ? `<p class="muted">${esc(monster.name_en)}</p>` : ''}
     <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
     <div class="meta">
       <span>GS <b>${formatCr(monster.cr)}</b> (${monster.xp ?? xpForCr(monster.cr)} XP)</span>
-      <span>❤️ ${monster.hp} PF (${esc(monster.hd)})</span>
+      <span>❤️ ${monster.hp} PF (${richText(monster.hd)})</span>
       <span>🛡️ CA ${monster.ac}</span>
       <span>👣 ${esc(monster.speed)}</span>
     </div>
@@ -900,7 +911,7 @@ function showSpellDetail(spell) {
     ${detailRow('Classi', spell.lanciatori.join(', '))}
     ${spell.concentrazione ? '<p>🎯 Richiede concentrazione</p>' : ''}
     ${spell.rituale ? '<p>🕯️ Lanciabile come rituale</p>' : ''}
-    <p class="description">${esc(spell.descrizione)}</p>
+    <p class="description">${richText(spell.descrizione)}</p>
     <label>Caratteristica per questo incantesimo
       <select id="spell-ability-override">
         <option value="">Predefinita (${ABILITY_NAMES[primaryAbility(c)]})</option>
@@ -1141,7 +1152,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Bestiario: System Reference Document 5.1 di Wizards of the
+    <p class="muted">Tavolo Arcano v1.2.0 · Bestiario: System Reference Document 5.1 di Wizards of the
       Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
       Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
 
@@ -1365,6 +1376,17 @@ const actions = {
     sortCombatants();
     persist(); renderAll();
     toast(added ? `${added} PG aggiunti` : 'Il gruppo è già in combattimento');
+  },
+  'roll-dice': (id, button) => {
+    const result = rollDiceExpression(button.dataset.expr);
+    if (!result) return;
+    const detail = result.rolls.length > 1
+      ? ` (${result.rolls.join(' + ')}${result.modifier ? ` ${result.modifier > 0 ? '+' : '−'} ${Math.abs(result.modifier)}` : ''})`
+      : '';
+    const crit = result.expression.startsWith('1d20')
+      ? (result.rolls[0] === 20 ? ' 💥 CRITICO!' : result.rolls[0] === 1 ? ' 💀 Fallimento critico' : '')
+      : '';
+    toast(`🎲 ${result.expression} → ${result.total}${detail}${crit}`, false, 6000);
   },
   'roll-initiative': () => {
     for (const combatant of campaign().combatants) {
