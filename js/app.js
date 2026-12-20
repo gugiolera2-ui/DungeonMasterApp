@@ -1215,9 +1215,10 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.2 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 · Bestiario: System Reference Document 5.1 di Wizards of the
-      Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
-      Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
+    <p class="muted">Tavolo Arcano v1.3.3 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+      Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
+      CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
+      senza affiliazione con Wizards of the Coast.</p>`;
 
   els.settingsContent.querySelectorAll('[data-settings-theme]').forEach((button) => {
     button.addEventListener('click', () => {

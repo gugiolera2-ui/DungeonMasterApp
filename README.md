@@ -66,10 +66,11 @@ modificate restino libere con la stessa licenza.
 
 ## Crediti e licenza dei dati
 
-Il bestiario include materiale del **System Reference Document 5.1**
-di Wizards of the Coast LLC, distribuito con licenza
+Mostri, oggetti magici e condizioni includono materiale del
+**System Reference Document 5.1** di Wizards of the Coast LLC,
+distribuito con licenza
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/),
 in forma machine-readable dal progetto
-[5e-bits/5e-database](https://github.com/5e-bits/5e-database).
-Gli incantesimi provengono dal Grimorio dell'autore.
+[5e-bits/5e-database](https://github.com/5e-bits/5e-database),
+tradotto in italiano. Gli incantesimi provengono dal Grimorio dell'autore.
 App fan-made non ufficiale, senza affiliazione con Wizards of the Coast.
