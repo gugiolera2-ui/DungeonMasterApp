@@ -1,5 +1,5 @@
 // Service worker Libro dei Canti: precache completo, offline vero.
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const CACHE_NAME = `libro-canti-${APP_VERSION}`;
 const ASSETS = ['./', './index.html', './css/style.css', './js/app.js',
   './js/chords.js', './js/songs.js', './manifest.json', './icons/icon.svg'];
@@ -16,7 +16,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)));
+    // Solo le nostre cache vecchie: sullo stesso dominio vive anche
+    // Tavolo Arcano, la sua cache offline non va toccata.
+    await Promise.all(names.filter((n) => n.startsWith('libro-canti-') && n !== CACHE_NAME).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });

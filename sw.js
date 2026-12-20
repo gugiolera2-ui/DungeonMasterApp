@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.3.4';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [
@@ -40,8 +40,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
+    // Solo le nostre cache vecchie: sullo stesso dominio vive anche
+    // il Libro dei Canti, la sua cache offline non va toccata.
     await Promise.all(names
-      .filter((name) => name !== CACHE_NAME)
+      .filter((name) => name.startsWith('tavolo-arcano-') && name !== CACHE_NAME)
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -50,6 +52,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  // Il Libro dei Canti (/canti/) ha il suo service worker: non
+  // intercettare né mettere in cache le sue pagine.
+  if (new URL(request.url).pathname.includes('/canti/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request, { ignoreSearch: true });
