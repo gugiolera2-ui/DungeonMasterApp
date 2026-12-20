@@ -16,7 +16,7 @@ import {
   loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
 } from './core/state.js';
 import {
-  SCHOOL_ICONS, loadDatabase, searchMonsters, searchReference, searchSpells,
+  SCHOOL_ICONS, loadDatabase, parseRichBlocks, searchMonsters, searchReference, searchSpells,
 } from './core/data.js';
 
 let state = loadState();
@@ -74,15 +74,39 @@ function toast(message, isError = false, duration = 3000) {
   toastTimer = setTimeout(() => { els.toast.hidden = true; }, duration);
 }
 
-// Testo con dadi cliccabili: "2d6+3", "8d6", "+5 a colpire" (tira 1d20+5).
+// Testo con dadi cliccabili: "2d6+3", "8d6", "d100"/"d20" da soli
+// (tira 1d100/1d20: le tabelle degli oggetti magici li citano così),
+// "+5 a colpire" (tira 1d20+5).
 function richText(value) {
   return esc(value)
-    .replace(/(\d+)d(\d+)(\s*[+-]\s*\d+)?/gi, (match) => {
-      const expr = match.replace(/\s/g, '');
-      return `<button type="button" class="dice-roll" data-action="roll-dice" data-expr="${expr}" title="Tira ${expr}">🎲 ${match}</button>`;
-    })
+    .replace(/(\d+)d(\d+)(\s*[+-]\s*\d+)?|\bd(100|20|12|10|8|6|4|3)\b/gi,
+      (match, count, sides, modifier, bareSides) => {
+        const expr = bareSides
+          ? `1d${bareSides}`
+          : `${count}d${sides}${(modifier ?? '').replace(/\s/g, '')}`;
+        return `<button type="button" class="dice-roll" data-action="roll-dice" data-expr="${expr}" title="Tira ${expr}">🎲 ${match}</button>`;
+      })
     .replace(/([+-]\d+)(?=\s+(?:a colpire|al tiro per colpire))/g, (match) =>
       `<button type="button" class="dice-roll" data-action="roll-dice" data-expr="1d20${match}" title="Tira per colpire">🎲 ${match}</button>`);
+}
+
+// Descrizione lunga a blocchi: paragrafi, elenchi e tabelle vere
+// (oggetti magici e condizioni SRD), con dadi cliccabili ovunque.
+function richBlocks(value) {
+  return parseRichBlocks(value).map((block) => {
+    if (block.type === 'ul') {
+      return `<ul class="description-list">${block.items
+        .map((item) => `<li>${richText(item)}</li>`).join('')}</ul>`;
+    }
+    if (block.type === 'table') {
+      const head = block.head.map((cell) => `<th>${richText(cell)}</th>`).join('');
+      const rows = block.rows.map((row) =>
+        `<tr>${row.map((cell) => `<td>${richText(cell)}</td>`).join('')}</tr>`).join('');
+      return `<div class="table-wrap"><table class="description-table">
+        <thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    return `<p class="description">${richText(block.text)}</p>`;
+  }).join('');
 }
 function showNotice(text) {
   els.notice.textContent = text;
@@ -270,7 +294,7 @@ function showReferenceDetail(record, kind) {
     <h2>${kind === 'items' ? '✨' : '🎯'} ${esc(record.name)}</h2>
     ${record.name_en && record.name_en !== record.name ? `<p class="muted">${esc(record.name_en)}</p>` : ''}
     <p class="muted">${esc(record.category)}${record.rarity ? ` · ${esc(record.rarity)}` : ''}</p>
-    <p class="description">${richText(record.desc)}</p>`;
+    ${richBlocks(record.desc)}`;
   openDialog(els.detailDialog);
 }
 
@@ -950,7 +974,7 @@ function showSpellDetail(spell) {
     ${detailRow('Classi', spell.lanciatori.join(', '))}
     ${spell.concentrazione ? '<p>🎯 Richiede concentrazione</p>' : ''}
     ${spell.rituale ? '<p>🕯️ Lanciabile come rituale</p>' : ''}
-    <p class="description">${richText(spell.descrizione)}</p>
+    ${richBlocks(spell.descrizione)}
     <label>Caratteristica per questo incantesimo
       <select id="spell-ability-override">
         <option value="">Predefinita (${ABILITY_NAMES[primaryAbility(c)]})</option>
@@ -1191,7 +1215,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.0 · Bestiario: System Reference Document 5.1 di Wizards of the
+    <p class="muted">Tavolo Arcano v1.3.1 · Bestiario: System Reference Document 5.1 di Wizards of the
       Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
       Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
 

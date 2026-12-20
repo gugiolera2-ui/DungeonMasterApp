@@ -187,3 +187,56 @@ export function searchReference(records, query = '') {
   scored.sort((a, b) => b[0] - a[0]);
   return scored.map(([, record]) => record);
 }
+
+/**
+ * Spezza una descrizione lunga in blocchi renderizzabili: paragrafi,
+ * elenchi puntati (righe "- ...") e tabelle markdown (righe "| a | b |",
+ * con riga separatrice "|---|---|"). Le descrizioni SRD di oggetti magici
+ * e condizioni contengono tabelle ed elenchi: senza questo passaggio
+ * verrebbero mostrati grezzi, con le barre verticali.
+ */
+export function parseRichBlocks(text) {
+  const blocks = [];
+  let paragraph = [];
+  let list = null;
+  let table = null;
+  const flushParagraph = () => {
+    if (paragraph.length) blocks.push({ type: 'p', text: paragraph.join('\n') });
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list) blocks.push({ type: 'ul', items: list });
+    list = null;
+  };
+  const flushTable = () => {
+    if (table && table.rows.length) {
+      blocks.push({ type: 'table', head: table.head, rows: table.rows });
+    }
+    table = null;
+  };
+  const flushAll = () => { flushParagraph(); flushList(); flushTable(); };
+  // (le righe vuote non chiudono tabelle ed elenchi: nei dati SRD
+  // separano anche le righe di una stessa tabella)
+  for (const rawLine of String(text ?? '').split('\n')) {
+    const line = rawLine.trim();
+    if (!line) { flushParagraph(); continue; }
+    if (line.startsWith('|')) {
+      flushParagraph(); flushList();
+      const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue; // separatrice
+      if (!table) table = { head: cells, rows: [] };
+      else table.rows.push(cells);
+      continue;
+    }
+    flushTable();
+    if (line.startsWith('- ')) {
+      flushParagraph();
+      (list ??= []).push(line.slice(2));
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushAll();
+  return blocks;
+}

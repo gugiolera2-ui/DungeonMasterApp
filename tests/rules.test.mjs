@@ -7,7 +7,7 @@ import {
 import {
   defaultState, exportState, importState, loadState, sanitizeState,
 } from '../js/core/state.js';
-import { searchMonsters } from '../js/core/data.js';
+import { parseRichBlocks, searchMonsters } from '../js/core/data.js';
 
 function fakeStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -128,4 +128,17 @@ test('ricerca fuzzy: refusi e ordine', async () => {
   const monsters = [{ name: 'Scheletro', name_en: 'Skeleton', type: 'non morto', cr: 0.25 }];
   assert.equal(searchMonsters(monsters, { query: 'scheltro' }).length, 1);
   assert.equal(searchMonsters(monsters, { query: 'skeleton' }).length, 1);
+});
+
+test('descrizioni SRD: tabelle ed elenchi diventano blocchi, niente barre grezze', () => {
+  const blocks = parseRichBlocks([
+    'Prima riga.', '',
+    '| d100 | Effetto |', '|---|---|', '| 01-50 | Nulla |', '| 51-00 | Boom 2d6 |', '',
+    '- Uno', '- Due', '',
+    'Fine.',
+  ].join('\n'));
+  assert.deepEqual(blocks.map((b) => b.type), ['p', 'table', 'ul', 'p']);
+  assert.deepEqual(blocks[1].head, ['d100', 'Effetto']);
+  assert.deepEqual(blocks[1].rows, [['01-50', 'Nulla'], ['51-00', 'Boom 2d6']]);
+  assert.deepEqual(blocks[2].items, ['Uno', 'Due']);
 });
