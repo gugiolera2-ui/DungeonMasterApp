@@ -346,3 +346,9 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
   padding: 1px 9px; margin: 1px 0; white-space: nowrap;
 }
 .dice-roll:active { background: var(--accent); color: var(--on-accent); }
+
+.condition-name {
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: none; border: 0; color: inherit; padding: 0;
+  text-decoration: underline dotted;
+}

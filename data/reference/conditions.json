@@ -1,0 +1,122 @@
+[
+ {
+  "id": "blinded",
+  "name": "Accecato",
+  "name_en": "Blinded",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura accecata non può vedere e fallisce automaticamente qualsiasi prova di caratteristica che richiede la vista.\n\n- I tiri per colpire contro la creatura hanno vantaggio, e i tiri per colpire della creatura hanno svantaggio."
+ },
+ {
+  "id": "charmed",
+  "name": "Affascinato",
+  "name_en": "Charmed",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura affascinata non può attaccare chi l'ha affascinata né bersagliarlo con capacità o effetti magici dannosi.\n\n- Chi ha affascinato la creatura ha vantaggio a qualsiasi prova di caratteristica per interagire socialmente con essa."
+ },
+ {
+  "id": "deafened",
+  "name": "Assordato",
+  "name_en": "Deafened",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura assordata non può sentire e fallisce automaticamente qualsiasi prova di caratteristica che richiede l'udito."
+ },
+ {
+  "id": "frightened",
+  "name": "Spaventato",
+  "name_en": "Frightened",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura spaventata ha svantaggio alle prove di caratteristica e ai tiri per colpire finché la fonte della sua paura è nella sua linea di vista.\n\n- La creatura non può muoversi volontariamente più vicino alla fonte della sua paura."
+ },
+ {
+  "id": "grappled",
+  "name": "Afferrato",
+  "name_en": "Grappled",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- La velocità di una creatura afferrata diventa 0, e non può beneficiare di alcun bonus alla sua velocità.\n\n- La condizione termina se chi afferra è incapacitato (vedi la condizione).\n\n- La condizione termina anche se un effetto rimuove la creatura afferrata dalla portata di chi la afferra o dell'effetto afferrante, come quando una creatura viene scagliata via dall'incantesimo onda tonante."
+ },
+ {
+  "id": "incapacitated",
+  "name": "Incapacitato",
+  "name_en": "Incapacitated",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura incapacitata non può effettuare azioni o reazioni."
+ },
+ {
+  "id": "invisible",
+  "name": "Invisibile",
+  "name_en": "Invisible",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura invisibile è impossibile da vedere senza l'aiuto della magia o di un senso speciale. Ai fini del nascondersi, la creatura è pesantemente oscurata. La posizione della creatura può essere rilevata da qualsiasi rumore che produce o da qualsiasi traccia che lascia.\n\n- I tiri per colpire contro la creatura hanno svantaggio, e i tiri per colpire della creatura hanno vantaggio."
+ },
+ {
+  "id": "paralyzed",
+  "name": "Paralizzato",
+  "name_en": "Paralyzed",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura paralizzata è incapacitata (vedi la condizione) e non può muoversi né parlare.\n\n- La creatura fallisce automaticamente i tiri salvezza su Forza e Destrezza.\n\n- I tiri per colpire contro la creatura hanno vantaggio.\n\n- Qualsiasi attacco che colpisce la creatura è un colpo critico se l'attaccante si trova entro 1,5 metri dalla creatura."
+ },
+ {
+  "id": "petrified",
+  "name": "Pietrificato",
+  "name_en": "Petrified",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura pietrificata viene trasformata, insieme a qualsiasi oggetto non magico che indossa o trasporta, in una sostanza solida e inanimata (solitamente pietra). Il suo peso aumenta di dieci volte, e smette di invecchiare.\n\n- La creatura è incapacitata (vedi la condizione), non può muoversi né parlare, ed è inconsapevole di ciò che la circonda.\n\n- I tiri per colpire contro la creatura hanno vantaggio.\n\n- La creatura fallisce automaticamente i tiri salvezza su Forza e Destrezza.\n\n- La creatura ha resistenza a tutti i danni.\n\n- La creatura è immune ai veleni e alle malattie, sebbene un veleno o una malattia già presenti nel suo organismo siano sospesi, non neutralizzati."
+ },
+ {
+  "id": "poisoned",
+  "name": "Avvelenato",
+  "name_en": "Poisoned",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura avvelenata ha svantaggio ai tiri per colpire e alle prove di caratteristica."
+ },
+ {
+  "id": "prone",
+  "name": "Prono",
+  "name_en": "Prone",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- L'unica opzione di movimento di una creatura prona è strisciare, a meno che non si alzi in piedi, terminando così la condizione.\n\n- La creatura ha svantaggio ai tiri per colpire.\n\n- Un tiro per colpire contro la creatura ha vantaggio se l'attaccante si trova entro 1,5 metri dalla creatura. Altrimenti, il tiro per colpire ha svantaggio."
+ },
+ {
+  "id": "restrained",
+  "name": "Trattenuto",
+  "name_en": "Restrained",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- La velocità di una creatura trattenuta diventa 0, e non può beneficiare di alcun bonus alla sua velocità.\n\n- I tiri per colpire contro la creatura hanno vantaggio, e i tiri per colpire della creatura hanno svantaggio.\n\n- La creatura ha svantaggio ai tiri salvezza su Destrezza."
+ },
+ {
+  "id": "stunned",
+  "name": "Stordito",
+  "name_en": "Stunned",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura stordita è incapacitata (vedi la condizione), non può muoversi e può parlare solo in modo stentato.\n\n- La creatura fallisce automaticamente i tiri salvezza su Forza e Destrezza.\n\n- I tiri per colpire contro la creatura hanno vantaggio."
+ },
+ {
+  "id": "unconscious",
+  "name": "Privo di sensi",
+  "name_en": "Unconscious",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "- Una creatura priva di sensi è incapacitata (vedi la condizione), non può muoversi né parlare, ed è inconsapevole di ciò che la circonda.\n\n- La creatura lascia cadere ciò che sta tenendo e cade prona.\n\n- La creatura fallisce automaticamente i tiri salvezza su Forza e Destrezza.\n\n- I tiri per colpire contro la creatura hanno vantaggio.\n\n- Qualsiasi attacco che colpisce la creatura è un colpo critico se l'attaccante si trova entro 1,5 metri dalla creatura."
+ },
+ {
+  "id": "exhaustion",
+  "name": "Indebolimento",
+  "name_en": "Exhaustion",
+  "category": "Condizione",
+  "rarity": "",
+  "desc": "Alcune capacità speciali e pericoli ambientali, come la fame e gli effetti a lungo termine delle temperature gelide o roventi, possono portare a una condizione speciale chiamata indebolimento. L'indebolimento si misura in sei livelli. Un effetto può dare a una creatura uno o più livelli di indebolimento, come specificato nella descrizione dell'effetto.\n\n1 - Svantaggio alle prove di caratteristica\n\n2 - Velocità dimezzata\n\n3 - Svantaggio ai tiri per colpire e ai tiri salvezza\n\n4 - Massimo dei punti ferita dimezzato\n\n5 - Velocità ridotta a 0\n\n6 - Morte\n\nSe una creatura già indebolita subisce un altro effetto che causa indebolimento, il suo livello attuale di indebolimento aumenta della quantità specificata nella descrizione dell'effetto.\n\nUna creatura subisce l'effetto del suo livello attuale di indebolimento, nonché di tutti i livelli inferiori. Per esempio, una creatura che soffre di indebolimento di livello 2 ha la velocità dimezzata e ha svantaggio alle prove di caratteristica.\n\nUn effetto che rimuove l'indebolimento ne riduce il livello come specificato nella descrizione dell'effetto, e tutti gli effetti dell'indebolimento terminano se il livello di indebolimento di una creatura scende sotto 1.\n\nCompletare un riposo lungo riduce il livello di indebolimento di una creatura di 1, purché la creatura abbia anche ingerito cibo e bevande."
+ }
+]

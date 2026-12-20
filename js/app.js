@@ -16,7 +16,7 @@ import {
   loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
 } from './core/state.js';
 import {
-  SCHOOL_ICONS, loadDatabase, searchMonsters, searchSpells,
+  SCHOOL_ICONS, loadDatabase, searchMonsters, searchReference, searchSpells,
 } from './core/data.js';
 
 let state = loadState();
@@ -24,6 +24,8 @@ let monsters = [];
 let spells = [];
 let monstersById = new Map();
 let spellsById = new Map();
+let magicItems = [];
+let conditionsRef = [];
 
 const ui = {
   tab: state.mode === 'character' ? 'cast' : 'search',
@@ -247,12 +249,37 @@ function spellCard(spell, contextCharacter) {
   </article>`;
 }
 
+function referenceCard(record, kind) {
+  const icon = kind === 'items' ? '✨' : '🎯';
+  return `
+  <article class="card">
+    <div class="card-head">
+      <h3>${icon} ${esc(record.name)}</h3>
+      ${record.rarity ? `<span class="tag">${esc(record.rarity)}</span>` : ''}
+    </div>
+    <p class="muted">${esc(record.category)}${record.name_en && record.name_en !== record.name ? ` · ${esc(record.name_en)}` : ''}</p>
+    <div class="card-actions">
+      <button type="button" class="btn btn-small" data-action="reference-detail" data-kind="${kind}" data-id="${esc(record.id)}">Dettagli</button>
+    </div>
+  </article>`;
+}
+
+function showReferenceDetail(record, kind) {
+  if (!record) return;
+  els.detailContent.innerHTML = `
+    <h2>${kind === 'items' ? '✨' : '🎯'} ${esc(record.name)}</h2>
+    ${record.name_en && record.name_en !== record.name ? `<p class="muted">${esc(record.name_en)}</p>` : ''}
+    <p class="muted">${esc(record.category)}${record.rarity ? ` · ${esc(record.rarity)}` : ''}</p>
+    <p class="description">${richText(record.desc)}</p>`;
+  openDialog(els.detailDialog);
+}
+
 function renderSearch() {
   const types = [...new Set(monsters.map((m) => m.type))].sort();
   return `
   <section class="panel">
     <h2>🔍 Ricerca</h2>
-    <p class="muted">${monsters.length} mostri e ${spells.length} incantesimi 5e. Cerca anche in italiano: “drago”, “orco”, “scheletro”…</p>
+    <p class="muted">${monsters.length} mostri, ${spells.length} incantesimi, ${magicItems.length} oggetti magici e ${conditionsRef.length} condizioni, tutto in italiano.</p>
     <div class="field-grid">
       <label class="wide">Testo
         <input id="master-query" type="search" value="${esc(ui.masterQuery)}"
@@ -262,6 +289,8 @@ function renderSearch() {
         <select id="master-kind">
           <option value="monsters" ${ui.masterKind === 'monsters' ? 'selected' : ''}>Mostri</option>
           <option value="spells" ${ui.masterKind === 'spells' ? 'selected' : ''}>Incantesimi</option>
+          <option value="items" ${ui.masterKind === 'items' ? 'selected' : ''}>Oggetti magici</option>
+          <option value="conditions" ${ui.masterKind === 'conditions' ? 'selected' : ''}>Condizioni</option>
         </select>
       </label>
       <label>Tipo creatura
@@ -294,6 +323,16 @@ function renderSearchResults() {
       <p class="muted">${results.length} mostri</p>
       ${results.slice(0, 120).map(monsterCard).join('')
         || '<p class="empty">Nessun mostro trovato.</p>'}
+      ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
+  } else if (ui.masterKind === 'items' || ui.masterKind === 'conditions') {
+    const kind = ui.masterKind;
+    const results = searchReference(
+      kind === 'items' ? magicItems : conditionsRef, ui.masterQuery);
+    const label = kind === 'items' ? 'oggetti magici' : 'condizioni';
+    container.innerHTML = `
+      <p class="muted">${results.length} ${label}</p>
+      ${results.slice(0, 120).map((record) => referenceCard(record, kind)).join('')
+        || `<p class="empty">Nessun risultato.</p>`}
       ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
   } else {
     const results = searchSpells(spells, {
@@ -421,7 +460,7 @@ function combatantCard(combatant, index) {
     ${combatant.conditions.length || combatant.effects.length ? `
     <div class="meta">
       ${combatant.conditions.map((condition, i) => `
-        <span class="tag condition-tag">${esc(condition.name)}${condition.roundsLeft !== null ? ` (${condition.roundsLeft} round)` : ''}
+        <span class="tag condition-tag"><button type="button" class="condition-name" data-action="condition-detail" data-name="${esc(condition.name)}" title="Descrizione">${esc(condition.name)}</button>${condition.roundsLeft !== null ? ` (${condition.roundsLeft} round)` : ''}
           <button type="button" data-action="condition-remove" data-id="${esc(combatant.id)}" data-index="${i}" aria-label="Rimuovi condizione">×</button></span>`).join('')}
       ${combatant.effects.map((effect, i) => `
         <span class="tag effect-tag">${effect.concentration ? '🎯' : '✨'} ${esc(effect.name)}${effect.roundsLeft !== null ? ` (${effect.roundsLeft} round)` : ''}
@@ -1152,7 +1191,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.2.0 · Bestiario: System Reference Document 5.1 di Wizards of the
+    <p class="muted">Tavolo Arcano v1.3.0 · Bestiario: System Reference Document 5.1 di Wizards of the
       Coast, licenza CC BY 4.0, più varianti personalizzate. Incantesimi dal
       Grimorio. App non ufficiale, senza affiliazione con Wizards of the Coast.</p>`;
 
@@ -1376,6 +1415,14 @@ const actions = {
     sortCombatants();
     persist(); renderAll();
     toast(added ? `${added} PG aggiunti` : 'Il gruppo è già in combattimento');
+  },
+  'reference-detail': (id, button) => {
+    const records = button.dataset.kind === 'items' ? magicItems : conditionsRef;
+    showReferenceDetail(records.find((r) => r.id === id), button.dataset.kind);
+  },
+  'condition-detail': (id, button) => {
+    const name = button.dataset.name === 'Pronato' ? 'Prono' : button.dataset.name;
+    showReferenceDetail(conditionsRef.find((r) => r.name === name), 'conditions');
   },
   'roll-dice': (id, button) => {
     const result = rollDiceExpression(button.dataset.expr);
@@ -1636,6 +1683,8 @@ async function init() {
     spells = database.spells;
     monstersById = new Map(monsters.map((m) => [m.id, m]));
     spellsById = new Map(spells.map((s) => [s.id, s]));
+    magicItems = database.items ?? [];
+    conditionsRef = database.conditions ?? [];
     if (database.failures.length) {
       showNotice(`Alcuni file di dati non si sono caricati (${database.failures.join(', ')}). `
         + 'Se sei offline, ricarica una volta con la rete attiva.');

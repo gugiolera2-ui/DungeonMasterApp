@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [
@@ -19,6 +19,8 @@ const ASSETS = [
   './data/spells/v5_lvl1.json',
   './data/spells/v5_lvl2.json',
   './data/spells/v5_lvl3plus.json',
+  './data/reference/magic_items.json',
+  './data/reference/conditions.json',
 ];
 
 self.addEventListener('install', (event) => {

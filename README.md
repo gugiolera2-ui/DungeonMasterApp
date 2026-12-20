@@ -9,9 +9,10 @@ Solo D&D 5e: le regole 3.5 sono state abbandonate nella fusione.
 
 ## Funzioni
 
-- **Database unico**: 392 incantesimi e 340 mostri (bestiario SRD 5.1
-  completo più le varianti custom), ricerca anche con sinonimi italiani
-  ("drago", "orco", "scheletro").
+- **Database unico**: 392 incantesimi, 340 mostri (bestiario SRD 5.1
+  completo più le varianti custom), 362 oggetti magici e 15 condizioni,
+  tutto in italiano, con ricerca fuzzy tollerante ai refusi e dadi
+  cliccabili nelle schede.
 - **Costruttore di incontri**: budget XP, moltiplicatore e difficoltà
   calcolati sulle soglie del gruppo; invio in combattimento in un tocco.
 - **Combattimento**: iniziativa, round e turno, PF sincronizzati col

@@ -227,9 +227,10 @@ export function normalizeText(text) {
 /* ---------------- Combattimento e incontri ---------------- */
 
 export const CONDITIONS = [
-  'Accecato', 'Affascinato', 'Assordato', 'Avvelenato', 'Incapacitato',
-  'Invisibile', 'Paralizzato', 'Pietrificato', 'Privo di sensi',
-  'Pronato', 'Spaventato', 'Stordito', 'Trattenuto', 'Afferrato',
+  'Accecato', 'Affascinato', 'Afferrato', 'Assordato', 'Avvelenato',
+  'Incapacitato', 'Indebolimento', 'Invisibile', 'Paralizzato',
+  'Pietrificato', 'Privo di sensi', 'Prono', 'Spaventato', 'Stordito',
+  'Trattenuto',
 ];
 
 export function parseCr(cr) {

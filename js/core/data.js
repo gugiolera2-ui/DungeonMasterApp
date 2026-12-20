@@ -14,7 +14,11 @@ export const SPELL_FILES = [
   'data/spells/v5_lvl2.json',
   'data/spells/v5_lvl3plus.json',
 ];
-export const ALL_DATA_FILES = [...MONSTER_FILES, ...SPELL_FILES];
+export const REFERENCE_FILES = [
+  'data/reference/magic_items.json',
+  'data/reference/conditions.json',
+];
+export const ALL_DATA_FILES = [...MONSTER_FILES, ...SPELL_FILES, ...REFERENCE_FILES];
 
 export const SCHOOL_ICONS = {
   Ammaliamento: '💫', Divinazione: '🔮', Evocazione: '🔆', Illusione: '🌀',
@@ -43,11 +47,15 @@ export async function loadDatabase(fetchFn = fetch) {
   const files = [
     ...MONSTER_FILES.map((url) => ({ url, kind: 'monsters' })),
     ...SPELL_FILES.map((url) => ({ url, kind: 'spells' })),
+    { url: REFERENCE_FILES[0], kind: 'items' },
+    { url: REFERENCE_FILES[1], kind: 'conditions' },
   ];
   const settled = await Promise.allSettled(
     files.map((file) => loadFile(file.url, fetchFn)));
   const monsters = [];
   const spells = [];
+  const items = [];
+  const conditions = [];
   const failures = [];
   settled.forEach((result, index) => {
     if (result.status !== 'fulfilled') {
@@ -55,11 +63,15 @@ export async function loadDatabase(fetchFn = fetch) {
       return;
     }
     if (files[index].kind === 'monsters') monsters.push(...result.value);
-    else spells.push(...result.value);
+    else if (files[index].kind === 'spells') spells.push(...result.value);
+    else if (files[index].kind === 'items') items.push(...result.value);
+    else conditions.push(...result.value);
   });
   monsters.sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name));
   spells.sort((a, b) => a.livello - b.livello || a.nome.localeCompare(b.nome, 'it'));
-  return { monsters, spells, failures };
+  items.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  conditions.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  return { monsters, spells, items, conditions, failures };
 }
 
 // Ricerca fuzzy leggera (stile Fuse.js, senza dipendenze): un termine
@@ -155,4 +167,23 @@ export function searchSpells(spells, filters, character) {
   }
   if (terms.length) scored.sort((a, b) => b[0] - a[0]);
   return scored.map(([, spell]) => spell);
+}
+
+/** Ricerca fuzzy su oggetti magici e condizioni di riferimento. */
+export function searchReference(records, query = '') {
+  const terms = normalizeText(query).split(/\s+/).filter(Boolean);
+  if (!terms.length) return records;
+  const scored = [];
+  for (const record of records) {
+    const title = normalizeText(
+      [record.name, record.name_en, record.category, record.rarity].join(' '));
+    const description = normalizeText(record.desc);
+    const scores = terms.map((term) => Math.max(
+      fuzzyScore(term, title), description.includes(term) ? 40 : 0));
+    if (scores.every((score) => score > 0)) {
+      scored.push([scores.reduce((a, b) => a + b, 0), record]);
+    }
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  return scored.map(([, record]) => record);
 }
