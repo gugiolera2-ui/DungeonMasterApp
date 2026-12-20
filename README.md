@@ -55,6 +55,13 @@ node --test tests/*.test.mjs
 
 Lo stato vive in `localStorage` sotto la chiave `tavolo_arcano_v1`.
 
+## Licenza
+
+Il codice di Tavolo Arcano è software libero, distribuito con licenza
+**GNU General Public License v3.0** (vedi file `LICENSE`): puoi usarlo,
+studiarlo, modificarlo e ridistribuirlo, a patto che le versioni
+modificate restino libere con la stessa licenza.
+
 ## Crediti e licenza dei dati
 
 Il bestiario include materiale del **System Reference Document 5.1**
