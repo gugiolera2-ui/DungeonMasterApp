@@ -63,7 +63,14 @@ function esc(value) {
 }
 const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 const cssEscape = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
-function persist() { saveState(state); }
+let saveFailureNotified = false;
+function persist() {
+  if (saveState(state)) { saveFailureNotified = false; return; }
+  if (!saveFailureNotified) {
+    saveFailureNotified = true;
+    toast('⚠️ Salvataggio non riuscito: memoria del telefono piena o bloccata. Esporta un backup.', true, 8000);
+  }
+}
 
 let toastTimer;
 function toast(message, isError = false, duration = 3000) {
@@ -115,6 +122,18 @@ function showNotice(text) {
 function logEvent(text) {
   campaign().log = [text, ...campaign().log].slice(0, 50);
 }
+// Unico punto che chiude la concentrazione di un PG: banner, riposo,
+// danno e rimozione effetto devono restare sincronizzati.
+function endConcentration(charId) {
+  delete state.concentration[charId];
+  for (const camp of state.campaigns) {
+    for (const combatant of camp.combatants) {
+      if (combatant.kind === 'pg' && combatant.refId === charId) {
+        combatant.effects = combatant.effects.filter((e) => !e.concentration);
+      }
+    }
+  }
+}
 
 /* ---------------- Tema, intestazione, navigazione ---------------- */
 
@@ -156,7 +175,7 @@ function renderHeader() {
     els.concentration.hidden = true;
   } else {
     const c = character();
-    els.quickStats.textContent = `CD ${spellSaveDc(c)} · ATK +${spellAttackBonus(c)}`;
+    els.quickStats.textContent = `CD ${spellSaveDc(c)} · ATK ${signed(spellAttackBonus(c))}`;
     const maximums = slotMaximums(c);
     els.slotTracker.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1)
       .filter((level) => maximums[level] > 0)
@@ -203,7 +222,7 @@ els.tabNav.addEventListener('click', (event) => {
 });
 els.concentration.addEventListener('click', (event) => {
   if (!event.target.closest('[data-action="end-concentration"]')) return;
-  delete state.concentration[character().id];
+  endConcentration(character().id);
   persist();
   renderHeader();
   toast('Concentrazione terminata');
@@ -445,9 +464,24 @@ function addMonsterToCombat(monster, nameSuffix = '') {
 }
 
 function sortCombatants() {
-  campaign().combatants.sort((a, b) =>
+  const c = campaign();
+  const currentId = c.combatants[c.turnIndex]?.id;
+  c.combatants.sort((a, b) =>
     b.initiative - a.initiative || b.dex - a.dex
     || a.name.localeCompare(b.name, 'it'));
+  const restored = c.combatants.findIndex((x) => x.id === currentId);
+  if (restored >= 0) c.turnIndex = restored;
+}
+function removeCombatant(id) {
+  const c = campaign();
+  const currentId = c.combatants[c.turnIndex]?.id;
+  const removedIndex = c.combatants.findIndex((x) => x.id === id);
+  c.combatants = c.combatants.filter((x) => x.id !== id);
+  if (!c.combatants.length) { c.turnIndex = 0; return; }
+  const restored = c.combatants.findIndex((x) => x.id === currentId);
+  // Se esce chi aveva il turno, il turno passa al successivo in elenco.
+  c.turnIndex = restored >= 0 ? restored
+    : clamp(removedIndex, 0, c.combatants.length - 1);
 }
 
 /* ---------------- Master: combattimento ---------------- */
@@ -571,13 +605,15 @@ function applyCombatHp(combatant, delta) {
         `${combatant.name} subisce ${-actual} danni mentre si concentra su `
         + `${concentration.name}. Tiro salvezza Costituzione CD ${dc}: superato?`);
       if (!kept) {
-        combatant.effects = combatant.effects.filter((e) => e !== concentration);
+        if (combatant.kind === 'pg') endConcentration(combatant.refId);
+        else combatant.effects = combatant.effects.filter((e) => e !== concentration);
         logEvent(`${combatant.name} perde la concentrazione su ${concentration.name}`);
         toast('Concentrazione persa');
       }
     }
     if (concentration && combatant.currentHp <= 0) {
-      combatant.effects = combatant.effects.filter((e) => !e.concentration);
+      if (combatant.kind === 'pg') endConcentration(combatant.refId);
+      else combatant.effects = combatant.effects.filter((e) => !e.concentration);
     }
   }
   return actual;
@@ -598,7 +634,11 @@ function tickCombatant(combatant) {
   });
   combatant.effects = combatant.effects.filter((item) => {
     if (item.roundsLeft !== null && item.roundsLeft <= 0) {
-      expired.push(item.name); return false;
+      expired.push(item.name);
+      if (item.concentration && combatant.kind === 'pg') {
+        delete state.concentration[combatant.refId];
+      }
+      return false;
     }
     return true;
   });
@@ -696,7 +736,7 @@ function renderCast() {
     <h2>⚔️ Pronti al lancio</h2>
     <p class="muted">Trucchetti ${cantrips}/${maxCantrips(c)} ·
       preparati ${leveled}${maxPrepared(c) !== null ? `/${maxPrepared(c)}` : ''} ·
-      CD ${spellSaveDc(c)} · ATK +${spellAttackBonus(c)}</p>
+      CD ${spellSaveDc(c)} · ATK ${signed(spellAttackBonus(c))}</p>
     <div class="button-row">
       <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
       <button type="button" class="btn" data-action="long-rest">🌙 Riposo lungo</button>
@@ -723,7 +763,7 @@ function renderArchive() {
       <label>Classe
         <select id="archive-class">
           <option value="all" ${f.className === 'all' ? 'selected' : ''}>Tutte</option>
-          ${Object.keys(CLASSES).map((name) =>
+          ${Object.keys(CLASSES).filter((name) => name !== 'Artificiere').map((name) =>
             `<option ${f.className === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
         </select>
       </label>
@@ -773,7 +813,7 @@ function renderSlots() {
     <h2>📊 Slot e risorse</h2>
     <div class="meta">
       <span>🎯 CD <b>${spellSaveDc(c)}</b></span>
-      <span>🎲 ATK magico <b>+${spellAttackBonus(c)}</b></span>
+      <span>🎲 ATK magico <b>${signed(spellAttackBonus(c))}</b></span>
       <span>⭐ Competenza <b>+${proficiencyBonus(c.level)}</b></span>
       <span>✨ Trucchetti <b>${cantrips}/${maxCantrips(c)}</b></span>
       ${maxPrepared(c) !== null ? `<span>📖 Preparati <b>${prepared.length - cantrips}/${maxPrepared(c)}</b></span>` : ''}
@@ -1149,7 +1189,7 @@ function doRest(kind) {
   if (kind === 'long') {
     c.slotsUsed = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [i + 1, 0]));
-    delete state.concentration[c.id];
+    endConcentration(c.id);
     for (const def of resourceDefinitions(c)) c.resources[def.key] = def.max;
     c.currentHp = maxHp(c);
     const combatant = characterCombatant(c.id);
@@ -1213,7 +1253,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.9 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.3.10 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1305,7 +1345,20 @@ function renderSettings() {
     const file = event.target.files[0];
     if (!file) return;
     try {
-      state = importState(await file.text());
+      const imported = importState(await file.text());
+      const summary = [
+        `Campagne: ${imported.campaigns.map((c) => c.name).join(', ') || 'nessuna'}`,
+        `Personaggi: ${imported.characters.map((c) => c.name).join(', ') || 'nessuno'}`,
+        '',
+        `Sostituirà i dati attuali (${state.campaigns.length} campagne, ${state.characters.length} personaggi).`,
+        'Continuare?',
+      ].join('\n');
+      if (!globalThis.confirm(summary)) {
+        event.target.value = '';
+        toast('Importazione annullata');
+        return;
+      }
+      state = imported;
       ui.tab = state.mode === 'character' ? 'cast' : 'search';
       persist();
       els.settingsDialog.close();
@@ -1476,9 +1529,7 @@ const actions = {
     toast('Mostri rimossi dal combattimento');
   },
   'combat-remove': (id) => {
-    const c = campaign();
-    c.combatants = c.combatants.filter((x) => x.id !== id);
-    c.turnIndex = clamp(c.turnIndex, 0, Math.max(0, c.combatants.length - 1));
+    removeCombatant(id);
     persist(); renderAll();
   },
   'combat-hp': (id, button) => {
@@ -1500,8 +1551,7 @@ const actions = {
     if (!combatant) return;
     c.xpPool += combatant.xp;
     logEvent(`${combatant.name} sconfitto: +${combatant.xp} XP nel bottino`);
-    c.combatants = c.combatants.filter((x) => x.id !== id);
-    c.turnIndex = clamp(c.turnIndex, 0, Math.max(0, c.combatants.length - 1));
+    removeCombatant(id);
     persist(); renderAll();
     toast(`⭐ +${combatant.xp} XP nel bottino`);
   },
@@ -1538,7 +1588,7 @@ const actions = {
     const combatant = campaign().combatants.find((x) => x.id === id);
     const removed = combatant?.effects.splice(Number(button.dataset.index), 1)[0];
     if (removed?.concentration && combatant.kind === 'pg') {
-      delete state.concentration[combatant.refId];
+      endConcentration(combatant.refId);
     }
     persist(); renderAll();
   },
