@@ -150,13 +150,11 @@ function renderHeader() {
 
   if (isMaster) {
     const c = campaign();
-    els.subtitle.textContent = `${c.name} · gruppo di ${partyCharacters().length}`;
     els.quickStats.textContent = `⭐ ${c.xpPool} XP`;
     els.slotTracker.innerHTML = '';
     els.concentration.hidden = true;
   } else {
     const c = character();
-    els.subtitle.textContent = `${c.name} · ${c.class} di livello ${c.level}`;
     els.quickStats.textContent = `CD ${spellSaveDc(c)} · ATK +${spellAttackBonus(c)}`;
     const maximums = slotMaximums(c);
     els.slotTracker.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1)
@@ -1214,7 +1212,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.7 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.3.8 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
