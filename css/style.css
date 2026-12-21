@@ -384,3 +384,4 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .header-actions .quick-stats { text-align: center; }
 .mode-toggle { flex: 1; }
 .mode-toggle button { flex: 1; }
+.header-main .profile-picker select { font-size: .98rem; }
