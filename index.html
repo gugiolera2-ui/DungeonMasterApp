@@ -17,14 +17,18 @@
 <body>
   <header class="app-header">
     <div class="header-top">
-      <div>
+      <div class="header-main">
         <h1>🐉 Tavolo Arcano</h1>
+        <label class="profile-picker">
+          <span id="profile-label">Campagna</span>
+          <select id="profile-select" aria-label="Profilo attivo"></select>
+        </label>
         <p id="header-subtitle" class="muted"></p>
       </div>
       <div class="header-actions">
-        <span id="quick-stats" class="quick-stats"></span>
         <button type="button" id="settings-btn" class="btn btn-ghost"
                 aria-label="Impostazioni, profili e backup">⚙️</button>
+        <span id="quick-stats" class="quick-stats"></span>
       </div>
     </div>
     <div class="mode-row">
@@ -32,10 +36,6 @@
         <button type="button" data-mode="master">🎲 Master</button>
         <button type="button" data-mode="character">🧙 Personaggio</button>
       </div>
-      <label class="profile-picker">
-        <span id="profile-label">Campagna</span>
-        <select id="profile-select" aria-label="Profilo attivo"></select>
-      </label>
     </div>
     <div id="slot-tracker" class="slot-tracker" aria-label="Slot incantesimi"></div>
     <p id="concentration-banner" class="concentration" hidden></p>
