@@ -39,6 +39,7 @@ const ui = {
 
 const $ = (selector) => document.querySelector(selector);
 const els = {
+  view: $('#view'), notice: $('#notice'),
   quickStats: $('#quick-stats'), slotTracker: $('#slot-tracker'),
   concentration: $('#concentration-banner'), tabNav: $('#tab-nav'),
   profileSelect: $('#profile-select'), profileLabel: $('#profile-label'),
@@ -1212,7 +1213,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.8 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.3.9 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;

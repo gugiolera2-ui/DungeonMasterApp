@@ -385,3 +385,4 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .mode-toggle { flex: 1; }
 .mode-toggle button { flex: 1; }
 .header-main .profile-picker select { font-size: .98rem; }
+.header-main .profile-picker select { font-size: .9rem; }
