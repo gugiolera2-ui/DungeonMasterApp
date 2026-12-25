@@ -142,3 +142,31 @@ test('descrizioni SRD: tabelle ed elenchi diventano blocchi, niente barre grezze
   assert.deepEqual(blocks[1].rows, [['01-50', 'Nulla'], ['51-00', 'Boom 2d6']]);
   assert.deepEqual(blocks[2].items, ['Uno', 'Due']);
 });
+
+test('suggerimenti: difficoltà rispettata e nessun mostro ripetuto', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { DIFFICULTIES, suggestEncounters } = await import('../js/core/rules.js');
+  const all = [];
+  for (const f of ['v5_low_cr', 'v5_high_cr']) {
+    all.push(...JSON.parse(await readFile(new URL(`../data/monsters/${f}.json`, import.meta.url))));
+  }
+  for (const difficulty of DIFFICULTIES) {
+    for (const party of [[1], [3, 3, 3, 3], [10, 11, 12], [20, 20, 20, 20, 20]]) {
+      const found = suggestEncounters(all, party, { difficulty });
+      assert.ok(found.length, `${difficulty} ${party}`);
+      const ids = found.flatMap((s) => s.rows.map((r) => r.monster.id));
+      assert.equal(new Set(ids).size, ids.length);
+      found.forEach((s) => assert.equal(s.evaluation.difficulty, difficulty));
+    }
+  }
+  assert.deepEqual(suggestEncounters(all, []), []);
+});
+
+test('incontri salvati: restano nel backup, quelli rotti si scartano', () => {
+  const state = sanitizeState({ campaigns: [{ name: 'C', savedEncounters: [
+    { name: 'Ponte', date: '2026-12-25', monsters: { eagle: 2 } }, { name: 'vuoto' }, null,
+  ] }] });
+  const [saved, ...rest] = importState(exportState(state)).campaigns[0].savedEncounters;
+  assert.equal(rest.length, 0);
+  assert.deepEqual(saved.monsters, { eagle: 2 });
+});

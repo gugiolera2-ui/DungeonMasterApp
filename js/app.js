@@ -5,7 +5,7 @@
 import {
   ABILITIES, ABILITY_LABELS, ABILITY_NAMES, CLASSES, CONDITIONS,
   abilityMod, armorClass, clamp, concentrationDc, durationRounds,
-  evaluateEncounter, formatCr, listDefinitions, maxCantrips, maxHp,
+  DIFFICULTIES, evaluateEncounter, formatCr, suggestEncounters, listDefinitions, maxCantrips, maxHp,
   maxPrepared, primaryAbility, proficiencyBonus, resourceDefinitions,
   rollDiceExpression, rollInitiative, rollMonsterHp, slotMaximums, spellAttackBonus,
   spellSaveDc, splitXp, xpForCr,
@@ -29,6 +29,7 @@ let conditionsRef = [];
 
 const ui = {
   tab: state.mode === 'character' ? 'cast' : 'search',
+  suggestDifficulty: 'Medio', suggestType: 'all', suggestions: null,
   masterQuery: '', masterKind: 'monsters', monsterType: 'all', maxCr: '',
   spellFilters: {
     query: '', levels: [], className: 'all', school: 'all',
@@ -571,7 +572,61 @@ function renderEncounter() {
       <button type="button" class="btn btn-primary" data-action="encounter-start">⚔️ Manda in combattimento</button>
       <button type="button" class="btn btn-ghost" data-action="encounter-clear">Svuota</button>
       <button type="button" class="btn btn-ghost" data-action="share-encounter">📤 Condividi</button>
+      <button type="button" class="btn btn-ghost" data-action="encounter-save">💾 Salva</button>
     </div>` : ''}
+  </section>
+  ${suggestPanel(party)}
+  ${savedPanel(c)}`;
+}
+
+const rowsText = (rows) => rows.filter((row) => row.monster)
+  .map(({ monster, qty }) => `${qty}× ${esc(monster.name)} (GS ${formatCr(monster.cr)})`).join(' · ');
+
+function suggestPanel(party) {
+  const types = [...new Set(monsters.map((m) => m.type))].sort((a, b) => a.localeCompare(b, 'it'));
+  const option = (value, label, selected) =>
+    `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
+  // Le proposte valgono solo per il gruppo con cui sono state calcolate.
+  const found = ui.suggestions?.key === suggestKey(party) ? ui.suggestions.list : null;
+  return `
+  <section class="panel">
+    <h2>✨ Suggerisci l'incontro</h2>
+    ${party.length ? `
+    <div class="filter-selects">
+      <label>Difficoltà<select id="suggest-difficulty">
+        ${DIFFICULTIES.map((d) => option(d, d, ui.suggestDifficulty)).join('')}</select></label>
+      <label>Tipo di mostro<select id="suggest-type">
+        ${option('all', 'Qualsiasi', ui.suggestType)}
+        ${types.map((t) => option(t, t, ui.suggestType)).join('')}</select></label>
+    </div>
+    <button type="button" class="btn btn-primary" data-action="suggest-run">✨ Proponi 3 incontri</button>
+    ${found && !found.length ? '<p class="empty">Nessuna combinazione: cambia tipo o difficoltà.</p>' : ''}
+    ${(found ?? []).map((s, i) => `
+      <div class="encounter-row">
+        <div class="grow"><b>${rowsText(s.rows)}</b>
+          <div class="muted">${s.evaluation.difficulty} · ${s.evaluation.adjustedXp} XP aggiustati</div></div>
+        <button type="button" class="btn btn-small" data-action="suggest-use" data-id="${i}">Usa</button>
+      </div>`).join('')}`
+    : '<p class="muted">Aggiungi prima i PG da 🛡️ Gruppo.</p>'}
+  </section>`;
+}
+
+const suggestKey = (party) => `${state.activeCampaignId}:${party.map((p) => p.level).join()}`;
+
+function savedPanel(c) {
+  if (!c.savedEncounters.length) return '';
+  return `
+  <section class="panel">
+    <h2>💾 Incontri salvati</h2>
+    ${c.savedEncounters.map((saved) => `
+      <div class="encounter-row">
+        <div class="grow"><b>${esc(saved.name)}</b>
+          <div class="muted">${saved.date ? `${saved.date.split('-').reverse().join('/')} · ` : ''}${rowsText(
+            Object.entries(saved.monsters).map(([id, qty]) => ({ monster: monstersById.get(id), qty })))}</div></div>
+        <button type="button" class="btn btn-small" data-action="saved-load" data-id="${esc(saved.id)}">Richiama</button>
+        <button type="button" class="btn btn-small btn-ghost" data-action="saved-delete" data-id="${esc(saved.id)}"
+                aria-label="Elimina ${esc(saved.name)}">×</button>
+      </div>`).join('')}
   </section>`;
 }
 
@@ -1404,7 +1459,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.5.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.6.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1611,6 +1666,50 @@ const actions = {
   'share-encounter': () => shareText(encounterText()),
   'share-initiative': () => shareText(initiativeText()),
   'share-character': () => shareText(characterText()),
+  'encounter-save': () => {
+    const c = campaign();
+    if (!Object.keys(c.encounter).length) return;
+    const name = globalThis.prompt('Nome dell’incontro', `Incontro ${c.savedEncounters.length + 1}`);
+    if (!name?.trim()) return;
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((n) => String(n).padStart(2, '0')).join('-');
+    c.savedEncounters.unshift({ id: newId('enc'), name: name.trim(), date, monsters: { ...c.encounter } });
+    persist(); renderAll();
+    toast('💾 Incontro salvato');
+  },
+  'saved-load': (id) => {
+    const c = campaign();
+    const saved = c.savedEncounters.find((e) => e.id === id);
+    if (!saved) return;
+    c.encounter = { ...saved.monsters };
+    persist(); renderAll();
+    window.scrollTo(0, 0);
+  },
+  'saved-delete': (id) => {
+    const c = campaign();
+    c.savedEncounters = c.savedEncounters.filter((e) => e.id !== id);
+    persist(); renderAll();
+  },
+  'suggest-run': () => {
+    ui.suggestDifficulty = $('#suggest-difficulty').value;
+    ui.suggestType = $('#suggest-type').value;
+    const party = partyCharacters();
+    ui.suggestions = {
+      key: suggestKey(party),
+      list: suggestEncounters(monsters, party.map((p) => p.level),
+        { difficulty: ui.suggestDifficulty, type: ui.suggestType }),
+    };
+    renderAll();
+  },
+  'suggest-use': (index) => {
+    const suggestion = ui.suggestions?.list[Number(index)];
+    if (!suggestion) return;
+    campaign().encounter = Object.fromEntries(
+      suggestion.rows.map((row) => [row.monster.id, row.qty]));
+    persist(); renderAll();
+    window.scrollTo(0, 0);
+  },
   'encounter-clear': () => {
     campaign().encounter = {};
     persist(); renderAll();
@@ -1840,6 +1939,9 @@ const actions = {
 
 const UNDOABLE = {
   'encounter-clear': 'Incontro svuotato',
+  'suggest-use': 'Incontro sostituito',
+  'saved-load': 'Incontro richiamato',
+  'saved-delete': 'Incontro salvato eliminato',
   'encounter-start': 'Incontro in combattimento',
   'combat-reset': 'Mostri rimossi',
   'combat-remove': 'Combattente rimosso',

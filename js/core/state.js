@@ -163,22 +163,36 @@ export function defaultCampaign(overrides = {}) {
   return sanitizeCampaign({
     id: newId('camp'), name: 'La mia campagna', partyIds: [],
     combatants: [], round: 1, turnIndex: 0, xpPool: 0, log: [],
-    encounter: {},
+    encounter: {}, savedEncounters: [],
     ...overrides,
   });
+}
+
+function sanitizeEncounter(raw) {
+  const encounter = {};
+  if (raw && typeof raw === 'object') {
+    for (const [monsterId, qty] of Object.entries(raw)) {
+      const count = clamp(toInt(qty, 0), 0, 50);
+      if (count > 0) encounter[monsterId] = count;
+    }
+  }
+  return encounter;
 }
 
 export function sanitizeCampaign(raw) {
   if (!raw || typeof raw !== 'object') return defaultCampaign();
   const combatants = (Array.isArray(raw.combatants) ? raw.combatants : [])
     .map(sanitizeCombatant).filter(Boolean);
-  const encounter = {};
-  if (raw.encounter && typeof raw.encounter === 'object') {
-    for (const [monsterId, qty] of Object.entries(raw.encounter)) {
-      const count = clamp(toInt(qty, 0), 0, 50);
-      if (count > 0) encounter[monsterId] = count;
-    }
-  }
+  const savedEncounters = (Array.isArray(raw.savedEncounters) ? raw.savedEncounters : [])
+    .filter((e) => e && typeof e === 'object')
+    .map((e) => ({
+      id: typeof e.id === 'string' && e.id ? e.id : newId('enc'),
+      name: String(e.name ?? '').trim() || 'Incontro',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : '',
+      monsters: sanitizeEncounter(e.monsters),
+    }))
+    .filter((e) => Object.keys(e.monsters).length)
+    .slice(0, 100);
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId('camp'),
     name: String(raw.name ?? 'Campagna').trim() || 'Campagna',
@@ -189,7 +203,8 @@ export function sanitizeCampaign(raw) {
       ? clamp(toInt(raw.turnIndex, 0), 0, combatants.length - 1) : 0,
     xpPool: Math.max(0, toInt(raw.xpPool, 0)),
     log: stringList(raw.log).slice(0, 50),
-    encounter,
+    encounter: sanitizeEncounter(raw.encounter),
+    savedEncounters,
   };
 }
 

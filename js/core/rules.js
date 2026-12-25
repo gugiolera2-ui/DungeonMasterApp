@@ -376,3 +376,53 @@ export function durationRounds(durationText) {
 export function concentrationDc(damage) {
   return Math.max(10, Math.floor(Math.max(0, damage) / 2));
 }
+
+/* ---- Suggerimento di incontri ---- */
+
+export const DIFFICULTIES = ['Facile', 'Medio', 'Difficile', 'Mortale'];
+
+// Forme di incontro: quanti mostri per ciascuna specie.
+const SHAPES = [
+  () => [1],
+  () => [2],
+  (rnd) => [3 + Math.floor(rnd() * 4)],
+  (rnd) => [1, 2 + Math.floor(rnd() * 4)],
+  () => [1, 1],
+];
+
+/**
+ * Propone fino a `count` incontri della difficoltà chiesta per il gruppo.
+ * Niente mostri con GS oltre il livello medio (+3 se è uno solo).
+ */
+export function suggestEncounters(monsters, partyLevels,
+  { difficulty = 'Medio', type = 'all', count = 3, random = Math.random } = {}) {
+  if (!partyLevels.length) return [];
+  const average = partyLevels.reduce((a, b) => a + b, 0) / partyLevels.length;
+  const pool = monsters.filter((m) => (type === 'all' || m.type === type)
+    && parseCr(m.cr) !== null && parseCr(m.cr) <= average + 3);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const found = [];
+  const used = new Set();
+  for (let shape = 0, tries = 0; found.length < count && tries < 6000; tries += 1) {
+    // Dopo troppi tentativi a vuoto si passa alla forma successiva.
+    if (tries % 400 === 399) shape += 1;
+    const sizes = SHAPES[(shape + found.length) % SHAPES.length](random);
+    const maxCr = sizes.length === 1 && sizes[0] === 1 ? average + 3 : average;
+    const candidates = pool.filter((m) => parseCr(m.cr) <= maxCr && !used.has(m.id));
+    if (candidates.length < sizes.length) continue;
+    const rows = sizes.map((qty) => ({ monster: pick(candidates), qty }));
+    if (rows.length > 1) {
+      if (rows[0].monster.id === rows[1].monster.id) continue;
+      // Un capo con scorta: il primo dev'essere il più forte.
+      if (rows[1].qty > 1 && parseCr(rows[0].monster.cr) <= parseCr(rows[1].monster.cr)) continue;
+    }
+    const list = rows.flatMap((row) => Array(row.qty).fill(row.monster));
+    const evaluation = evaluateEncounter(list, partyLevels);
+    if (evaluation.difficulty !== difficulty) continue;
+    // "Mortale" non ha un tetto: oltre una volta e mezza la soglia è strage.
+    if (difficulty === 'Mortale' && evaluation.adjustedXp > evaluation.thresholds[3] * 1.5) continue;
+    rows.forEach((row) => used.add(row.monster.id));
+    found.push({ rows, evaluation });
+  }
+  return found;
+}

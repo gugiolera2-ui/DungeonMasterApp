@@ -399,3 +399,4 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .mode-toggle button { flex: 1; }
 .header-main .profile-picker select { font-size: .98rem; }
 .header-main .profile-picker select { font-size: .9rem; }
+.panel + .panel { margin-top: 24px; }
