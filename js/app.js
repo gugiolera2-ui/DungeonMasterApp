@@ -13,7 +13,7 @@ import {
 import {
   THEMES, TEXT_SCALES, applyGrimorioImport, defaultCampaign, defaultCharacter,
   exportState, importState,
-  loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
+  loadState, newId, sanitizeCharacter, sanitizeCombatant, sanitizeState, saveState,
 } from './core/state.js';
 import {
   SCHOOL_ICONS, loadDatabase, parseRichBlocks, searchMonsters, searchReference, searchSpells,
@@ -65,11 +65,95 @@ const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 const cssEscape = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
 let saveFailureNotified = false;
 function persist() {
+  dropStaleUndo();
   if (saveState(state)) { saveFailureNotified = false; return; }
   if (!saveFailureNotified) {
     saveFailureNotified = true;
     toast('⚠️ Salvataggio non riuscito: memoria del telefono piena o bloccata. Esporta un backup.', true, 8000);
   }
+}
+
+/* ---------------- Annulla (un passo) ---------------- */
+
+let undo = null; // { before, after, bar, timer }
+const fingerprint = () => JSON.stringify({ ...state, mode: '' });
+
+function clearUndo() {
+  if (!undo) return;
+  clearTimeout(undo.timer);
+  undo.bar.remove();
+  undo = null;
+}
+
+// Se dopo l'azione si cambia altro, annullare perderebbe anche quello.
+function dropStaleUndo() {
+  if (undo && fingerprint() !== undo.after) clearUndo();
+}
+
+function withUndo(label, change) {
+  const before = JSON.stringify(state);
+  const beforePrint = fingerprint();
+  clearUndo();
+  change();
+  if (fingerprint() === beforePrint) return;
+  const bar = document.createElement('div');
+  bar.className = 'undo-bar';
+  bar.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = label;
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'btn btn-small';
+  button.textContent = '↩️ Annulla';
+  button.addEventListener('click', () => {
+    clearUndo();
+    state = sanitizeState(JSON.parse(before));
+    persist(); renderAll();
+    if (els.settingsDialog.open) renderSettings();
+    toast('Annullato');
+  });
+  bar.append(text, button);
+  // Con una finestra modale aperta la barra deve stare al suo interno.
+  (document.querySelector('dialog[open]') ?? document.body).append(bar);
+  undo = { before, after: fingerprint(), bar, timer: setTimeout(clearUndo, 10000) };
+}
+
+/* ---------------- Condividi ---------------- */
+
+async function shareText(text) {
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+function encounterText() {
+  const c = campaign();
+  const evaluation = evaluateEncounter(
+    encounterMonsters(), partyCharacters().map((p) => p.level));
+  const rows = Object.entries(c.encounter)
+    .map(([id, qty]) => ({ monster: monstersById.get(id), qty }))
+    .filter((row) => row.monster)
+    .map(({ monster, qty }) => `${qty}× ${monster.name} (GS ${formatCr(monster.cr)})`);
+  return [`🧩 Incontro — ${c.name}`, ...rows,
+    `Difficoltà: ${evaluation.difficulty} · XP aggiustati: ${evaluation.adjustedXp}`].join('\n');
+}
+
+// Solo ordine e nomi: i PF dei mostri restano al Master.
+function initiativeText() {
+  const c = campaign();
+  return [`⚔️ Iniziativa — round ${c.round}`,
+    ...c.combatants.map((x, i) =>
+      `${i === c.turnIndex ? '▶️' : `${i + 1}.`} ${x.name} (${x.initiative})`)].join('\n');
+}
+
+function characterText() {
+  const c = character();
+  const prepared = c.preparedSpells.map((id) => spellsById.get(id)?.nome).filter(Boolean);
+  return [`🧙 ${c.name} — ${c.class} liv. ${c.level}${c.race ? ` · ${c.race}` : ''}`,
+    `PF ${c.currentHp}/${maxHp(c)} · CA ${armorClass(c)} · XP ${c.xp}`,
+    ABILITIES.map((a) => `${ABILITY_LABELS[a]} ${c.stats[a]}`).join(' · '),
+    ...(prepared.length ? [`Preparati: ${prepared.join(', ')}`] : [])].join('\n');
 }
 
 let toastTimer;
@@ -486,6 +570,7 @@ function renderEncounter() {
     <div class="button-row">
       <button type="button" class="btn btn-primary" data-action="encounter-start">⚔️ Manda in combattimento</button>
       <button type="button" class="btn btn-ghost" data-action="encounter-clear">Svuota</button>
+      <button type="button" class="btn btn-ghost" data-action="share-encounter">📤 Condividi</button>
     </div>` : ''}
   </section>`;
 }
@@ -615,6 +700,7 @@ function renderCombat() {
       <button type="button" class="btn" data-action="roll-initiative" ${c.combatants.length ? '' : 'disabled'}>🎲 Iniziativa a tutti</button>
       <button type="button" class="btn" data-action="combat-add-party">🛡️ Aggiungi gruppo</button>
       <button type="button" class="btn btn-ghost" data-action="combat-reset">🧹 Via i mostri</button>
+      <button type="button" class="btn btn-ghost" data-action="share-initiative" ${c.combatants.length ? '' : 'disabled'}>📤 Condividi ordine</button>
     </div>
     <p class="muted">Bottino XP da assegnare: <b>${c.xpPool}</b></p>
     ${c.xpPool > 0 && party.length ? `
@@ -942,6 +1028,7 @@ function renderSheet() {
       </label>`).join('')}
     </div>
     <button type="button" class="btn btn-primary" data-action="sheet-save">Salva scheda</button>
+    <button type="button" class="btn btn-ghost" data-action="share-character">📤 Condividi scheda</button>
   </section>
 
   <section class="panel">
@@ -1317,7 +1404,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.4.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.5.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1364,25 +1451,29 @@ function renderSettings() {
   on('[data-settings-delete-campaign]', (button) => {
     const target = state.campaigns.find((c) => c.id === button.dataset.settingsDeleteCampaign);
     if (!globalThis.confirm(`Eliminare la campagna “${target.name}”? I personaggi restano.`)) return;
-    state.campaigns = state.campaigns.filter((c) => c.id !== target.id);
-    if (state.activeCampaignId === target.id) {
-      state.activeCampaignId = state.campaigns[0].id;
-    }
-    persist(); renderAll(); renderSettings();
+    withUndo('Campagna eliminata', () => {
+      state.campaigns = state.campaigns.filter((c) => c.id !== target.id);
+      if (state.activeCampaignId === target.id) {
+        state.activeCampaignId = state.campaigns[0].id;
+      }
+      persist(); renderAll(); renderSettings();
+    });
   });
   on('[data-settings-delete-character]', (button) => {
     const target = state.characters.find((c) => c.id === button.dataset.settingsDeleteCharacter);
     if (!globalThis.confirm(`Eliminare il personaggio “${target.name}”?`)) return;
-    state.characters = state.characters.filter((c) => c.id !== target.id);
-    for (const c of state.campaigns) {
-      c.partyIds = c.partyIds.filter((id) => id !== target.id);
-      c.combatants = c.combatants.filter(
-        (x) => !(x.kind === 'pg' && x.refId === target.id));
-    }
-    if (state.activeCharacterId === target.id) {
-      state.activeCharacterId = state.characters[0].id;
-    }
-    persist(); renderAll(); renderSettings();
+    withUndo('Personaggio eliminato', () => {
+      state.characters = state.characters.filter((c) => c.id !== target.id);
+      for (const c of state.campaigns) {
+        c.partyIds = c.partyIds.filter((id) => id !== target.id);
+        c.combatants = c.combatants.filter(
+          (x) => !(x.kind === 'pg' && x.refId === target.id));
+      }
+      if (state.activeCharacterId === target.id) {
+        state.activeCharacterId = state.characters[0].id;
+      }
+      persist(); renderAll(); renderSettings();
+    });
   });
   on('[data-settings-new-campaign]', () => {
     const created = defaultCampaign({ name: `Campagna ${state.campaigns.length + 1}` });
@@ -1431,12 +1522,13 @@ function renderSettings() {
         toast('Importazione annullata');
         return;
       }
-      state = imported;
-      ui.tab = state.mode === 'character' ? 'cast' : 'search';
-      persist();
       els.settingsDialog.close();
-      renderAll();
-      toast('Backup importato');
+      withUndo('Backup importato', () => {
+        state = imported;
+        ui.tab = state.mode === 'character' ? 'cast' : 'search';
+        persist();
+        renderAll();
+      });
     } catch (error) {
       toast(`Importazione fallita: ${error.message}`, true);
     }
@@ -1516,6 +1608,9 @@ const actions = {
     if (c.encounter[id] <= 0) delete c.encounter[id];
     persist(); renderAll();
   },
+  'share-encounter': () => shareText(encounterText()),
+  'share-initiative': () => shareText(initiativeText()),
+  'share-character': () => shareText(characterText()),
   'encounter-clear': () => {
     campaign().encounter = {};
     persist(); renderAll();
@@ -1743,11 +1838,28 @@ const actions = {
   },
 };
 
+const UNDOABLE = {
+  'encounter-clear': 'Incontro svuotato',
+  'encounter-start': 'Incontro in combattimento',
+  'combat-reset': 'Mostri rimossi',
+  'combat-remove': 'Combattente rimosso',
+  'condition-remove': 'Condizione rimossa',
+  'effect-remove': 'Effetto rimosso',
+  'party-remove': 'PG tolto dal gruppo',
+  'list-remove': 'Voce rimossa',
+  'short-rest': 'Riposo breve',
+  'long-rest': 'Riposo lungo',
+};
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (!button || button.disabled) return;
-  const action = actions[button.dataset.action];
-  if (action) action(button.dataset.id, button);
+  const name = button.dataset.action;
+  const action = actions[name];
+  if (!action) return;
+  const run = () => action(button.dataset.id, button);
+  if (UNDOABLE[name]) withUndo(UNDOABLE[name], run);
+  else run();
 });
 
 let searchTimer;
