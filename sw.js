@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/core/rules.js',
   './js/core/state.js',
   './js/core/data.js',
+  './js/core/drive.js',
   './manifest.json',
   './icons/icon.svg',
   './data/monsters/v5_low_cr.json',
@@ -59,6 +60,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  // Google Drive e accesso: sempre dalla rete, mai in cache.
+  if (new URL(request.url).origin !== self.location.origin) return;
   // Il Libro dei Canti (/canti/) ha il suo service worker: non
   // intercettare né mettere in cache le sue pagine.
   if (new URL(request.url).pathname.includes('/canti/')) return;

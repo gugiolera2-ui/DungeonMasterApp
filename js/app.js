@@ -18,6 +18,7 @@ import {
 import {
   SCHOOL_ICONS, loadDatabase, parseRichBlocks, searchMonsters, searchReference, searchSpells,
 } from './core/data.js';
+import { downloadCopy, findCopy, prepareDrive, signIn, uploadCopy } from './core/drive.js';
 
 let state = loadState();
 let monsters = [];
@@ -1399,6 +1400,90 @@ function doRest(kind) {
   renderAll();
 }
 
+/* ---------------- Copia su Google Drive ---------------- */
+
+// Per questo dispositivo: l'ultima copia vista e i dati di prima del carico.
+const DRIVE_SEEN = 'tavolo_arcano_drive';
+const BEFORE_LOAD = 'tavolo_arcano_prima_di_drive';
+const readLocal = (key) => {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+};
+const when = (iso) => new Date(iso).toLocaleString('it-IT',
+  { dateStyle: 'short', timeStyle: 'short' });
+let driveBusy = false;
+
+async function driveRun(task) {
+  if (driveBusy) return;
+  driveBusy = true;
+  try {
+    await signIn();
+    await task();
+  } catch (error) {
+    toast(`☁️ Non riuscito: ${error.message}`, true, 6000);
+  }
+  driveBusy = false;
+}
+
+function rememberCopy(copy) {
+  try {
+    localStorage.setItem(DRIVE_SEEN,
+      JSON.stringify({ modifiedTime: copy.modifiedTime, at: new Date().toISOString() }));
+  } catch { /* al prossimo salvataggio chiederà conferma */ }
+}
+
+const saveToDrive = () => driveRun(async () => {
+  const copy = await findCopy();
+  if (copy && readLocal(DRIVE_SEEN)?.modifiedTime !== copy.modifiedTime
+    && !globalThis.confirm(`Su Drive c’è una copia del ${when(copy.modifiedTime)} `
+      + 'che non viene da questo dispositivo, o che qui non hai mai caricato.\n\n'
+      + 'Salvando la sostituisci. Continuare?')) return;
+  rememberCopy(await uploadCopy(copy?.id, exportState(state)));
+  toast('☁️ Salvato su Drive');
+  if (els.settingsDialog.open) renderSettings();
+});
+
+const loadFromDrive = () => driveRun(async () => {
+  const copy = await findCopy();
+  if (!copy) { toast('Su Drive non c’è ancora nessuna copia', true); return; }
+  const imported = importState(await downloadCopy(copy.id));
+  if (!globalThis.confirm([
+    `Copia del ${when(copy.modifiedTime)}`,
+    `Campagne: ${imported.campaigns.map((c) => c.name).join(', ')}`,
+    `Personaggi: ${imported.characters.map((c) => c.name).join(', ')}`,
+    '', 'Sostituirà i dati di questo dispositivo. Continuare?',
+  ].join('\n'))) return;
+  try {
+    localStorage.setItem(BEFORE_LOAD, exportState(state));
+  } catch {
+    throw new Error('memoria piena, impossibile conservare i dati attuali');
+  }
+  // Testo, schermo e modalità restano quelli di questo dispositivo.
+  const { textScale, keepAwake, mode } = state;
+  replaceState({ ...imported, textScale, keepAwake, mode });
+  rememberCopy(copy);
+  toast('☁️ Caricato da Drive');
+});
+
+function replaceState(next) {
+  clearUndo();
+  state = next;
+  ui.suggestions = null;
+  ui.tab = state.mode === 'character' ? 'cast' : 'search';
+  persist();
+  els.settingsDialog.close();
+  renderAll();
+}
+
+function restoreBeforeLoad() {
+  const saved = localStorage.getItem(BEFORE_LOAD);
+  if (!saved || !globalThis.confirm(
+    'Tornare ai dati che avevi prima dell’ultimo caricamento da Drive?')) return;
+  replaceState(importState(saved));
+  localStorage.removeItem(BEFORE_LOAD);
+  localStorage.removeItem(DRIVE_SEEN);
+  toast('Dati di prima ripristinati');
+}
+
 /* ---------------- Impostazioni, profili, backup ---------------- */
 
 function renderSettings() {
@@ -1450,6 +1535,18 @@ function renderSettings() {
       </div>`).join('')}
     <button type="button" class="btn" data-settings-new-character>➕ Nuovo personaggio</button>
 
+    <h3>Google Drive</h3>
+    <p class="muted">Una copia nel tuo Drive per passare da un dispositivo all’altro.
+      Non si sincronizza da sola: salva quando finisci, carica prima di iniziare.</p>
+    <div class="button-row">
+      <button type="button" class="btn btn-primary" data-drive-save>☁️ Salva su Drive</button>
+      <button type="button" class="btn" data-drive-load>⬇️ Carica da Drive</button>
+    </div>
+    ${readLocal(DRIVE_SEEN)?.at
+      ? `<p class="muted">Ultimo scambio con Drive: ${when(readLocal(DRIVE_SEEN).at)}</p>` : ''}
+    ${localStorage.getItem(BEFORE_LOAD)
+      ? '<button type="button" class="btn btn-small" data-drive-restore>↩️ Torna ai dati di prima del caricamento</button>' : ''}
+
     <h3>Backup unico</h3>
     <p class="muted">Un solo file con campagne, personaggi, combattimenti e tema.
       L'importazione accetta anche i backup di DM Assistant e Grimorio.</p>
@@ -1459,7 +1556,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.6.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.7.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1485,6 +1582,9 @@ function renderSettings() {
     state.keepAwake = !state.keepAwake;
     persist(); keepScreenOn(); renderSettings();
   });
+  on('[data-drive-save]', saveToDrive);
+  on('[data-drive-load]', loadFromDrive);
+  on('[data-drive-restore]', restoreBeforeLoad);
   on('[data-settings-campaign]', (button) => {
     state.activeCampaignId = button.dataset.settingsCampaign;
     els.settingsDialog.close();
@@ -1592,6 +1692,7 @@ function renderSettings() {
 $('#settings-btn').addEventListener('click', () => {
   renderSettings();
   openDialog(els.settingsDialog);
+  prepareDrive().catch(() => {}); // pronto prima del tocco
 });
 
 /* ---------------- Azioni ---------------- */
