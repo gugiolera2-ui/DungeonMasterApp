@@ -113,6 +113,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
 
+.text-scale { align-self: center; min-width: 3.5em; text-align: center; font-weight: 700; }
+.chip:disabled { opacity: .45; }
+
+[hidden] { display: none !important; }
+
 /* Navigazione a schede */
 .tab-nav {
   position: sticky; top: 0; z-index: 9;

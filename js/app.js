@@ -11,7 +11,7 @@ import {
   spellSaveDc, splitXp, xpForCr,
 } from './core/rules.js';
 import {
-  THEMES, applyGrimorioImport, defaultCampaign, defaultCharacter,
+  THEMES, TEXT_SCALES, applyGrimorioImport, defaultCampaign, defaultCharacter,
   exportState, importState,
   loadState, newId, sanitizeCharacter, sanitizeCombatant, saveState,
 } from './core/state.js';
@@ -144,7 +144,53 @@ const THEME_LABELS = {
 function applyTheme() {
   if (state.theme === 'steampunk') document.body.removeAttribute('data-theme');
   else document.body.dataset.theme = state.theme;
+  // Tutte le misure del testo sono relative: basta scalare la radice.
+  document.documentElement.style.fontSize = `${Math.round(state.textScale * 100)}%`;
 }
+
+/* ---------------- Schermo acceso e tasto Indietro ---------------- */
+
+// Acceso in Combat e in modalità Personaggio, se non disattivato.
+let wakeLock = null; let wakePending = false;
+async function keepScreenOn() {
+  if (!navigator.wakeLock || wakePending) return;
+  wakePending = true;
+  try {
+    const wanted = state.keepAwake && document.visibilityState === 'visible'
+      && (state.mode === 'character' || ui.tab === 'combat');
+    if (wanted) {
+      if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock.request('screen');
+    } else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { wakeLock = null; /* batteria scarica o permesso negato */ }
+  wakePending = false;
+}
+document.addEventListener('visibilitychange', keepScreenOn);
+// Il browser può rifiutare senza un tocco: si riprova al primo.
+document.addEventListener('pointerup', keepScreenOn);
+
+// Ogni cambio di scheda entra nella cronologia: Indietro torna lì.
+function trackScreen() {
+  const screen = { mode: state.mode, tab: ui.tab };
+  if (!history.state?.tab) history.replaceState(screen, '');
+  else if (history.state.tab !== screen.tab || history.state.mode !== screen.mode) {
+    history.pushState(screen, '');
+  }
+}
+window.addEventListener('popstate', (event) => {
+  const open = [...document.querySelectorAll('dialog[open]')];
+  if (open.length) {
+    // Indietro con una finestra aperta: chiude solo quella.
+    open.forEach((dialog) => dialog.close());
+    history.pushState({ mode: state.mode, tab: ui.tab }, '');
+    return;
+  }
+  const { mode, tab } = event.state ?? {};
+  if (!TABS[mode]?.some(([key]) => key === tab)) return;
+  state.mode = mode;
+  ui.tab = tab;
+  persist();
+  renderAll();
+});
 
 const TABS = {
   master: [
@@ -240,6 +286,8 @@ function renderAll() {
   els.view.innerHTML = renderers[ui.tab]();
   if (ui.tab === 'search') renderSearchResults();
   if (ui.tab === 'archive') renderArchiveResults();
+  trackScreen();
+  keepScreenOn();
 }
 
 /* ---------------- Master: ricerca ---------------- */
@@ -1221,6 +1269,22 @@ function renderSettings() {
                 data-settings-theme="${theme}">${THEME_LABELS[theme]}</button>`).join('')}
     </div>
 
+    <h3>Grandezza del testo</h3>
+    <div class="chip-row">
+      <button type="button" class="chip" data-settings-text="-1" aria-label="Testo più piccolo"
+              ${state.textScale === TEXT_SCALES[0] ? 'disabled' : ''}>A−</button>
+      <span class="text-scale">${Math.round(state.textScale * 100)}%</span>
+      <button type="button" class="chip" data-settings-text="1" aria-label="Testo più grande"
+              ${state.textScale === TEXT_SCALES.at(-1) ? 'disabled' : ''}>A+</button>
+    </div>
+
+    <h3>Schermo</h3>
+    <div class="chip-row">
+      <button type="button" class="chip ${state.keepAwake ? 'active' : ''}"
+              data-settings-awake aria-pressed="${state.keepAwake}">
+        ${state.keepAwake ? '✅' : '⬜'} Sempre acceso in Combat e Personaggio</button>
+    </div>
+
     <h3>Campagne</h3>
     ${state.campaigns.map((c) => `
       <div class="encounter-row">
@@ -1253,7 +1317,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.3.10 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.4.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1270,6 +1334,15 @@ function renderSettings() {
     .querySelectorAll(selector).forEach((button) => {
       button.addEventListener('click', () => handler(button));
     });
+  on('[data-settings-text]', (button) => {
+    const next = TEXT_SCALES.indexOf(state.textScale) + Number(button.dataset.settingsText);
+    state.textScale = TEXT_SCALES[next] ?? state.textScale;
+    persist(); applyTheme(); renderSettings();
+  });
+  on('[data-settings-awake]', () => {
+    state.keepAwake = !state.keepAwake;
+    persist(); keepScreenOn(); renderSettings();
+  });
   on('[data-settings-campaign]', (button) => {
     state.activeCampaignId = button.dataset.settingsCampaign;
     els.settingsDialog.close();

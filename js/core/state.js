@@ -10,6 +10,7 @@ import {
 
 export const STORAGE_KEY = 'tavolo_arcano_v1';
 export const THEMES = ['steampunk', 'bosco', 'drago', 'ghiaccio', 'pergamena'];
+export const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.45];
 
 let idCounter = 0;
 export function newId(prefix = 'id') {
@@ -198,6 +199,8 @@ export function defaultState() {
   return {
     version: 1,
     theme: 'steampunk',
+    textScale: 1,
+    keepAwake: true,
     mode: 'master',
     characters: [character],
     campaigns: [campaign],
@@ -212,6 +215,8 @@ export function sanitizeState(raw) {
   if (!raw || typeof raw !== 'object') return state;
   state.theme = THEMES.includes(raw.theme) ? raw.theme : 'steampunk';
   state.mode = raw.mode === 'character' ? 'character' : 'master';
+  state.textScale = TEXT_SCALES.includes(raw.textScale) ? raw.textScale : 1;
+  state.keepAwake = raw.keepAwake !== false;
   const characters = (Array.isArray(raw.characters) ? raw.characters : [])
     .map(sanitizeCharacter);
   if (characters.length) state.characters = characters;
