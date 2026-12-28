@@ -31,6 +31,7 @@ let conditionsRef = [];
 const ui = {
   tab: state.mode === 'character' ? 'cast' : 'search',
   suggestDifficulty: 'Medio', suggestType: 'all', suggestions: null,
+  castFilter: 'all',
   masterQuery: '', masterKind: 'monsters', monsterType: 'all', maxCr: '',
   spellFilters: {
     query: '', levels: [], className: 'all', school: 'all',
@@ -918,33 +919,82 @@ function renderParty() {
 
 /* ---------------- Personaggio: lancio e archivio ---------------- */
 
+const CAST_FILTERS = [['all', 'Tutti'], ['action', 'Azione'],
+  ['bonus', 'Bonus'], ['reaction', 'Reazione']];
+
+function castKind(spell) {
+  const time = spell.tempoLancio.toLowerCase();
+  if (time.startsWith('azione bonus')) return 'bonus';
+  if (time.startsWith('azione')) return 'action';
+  return time.startsWith('reazione') ? 'reaction' : 'other';
+}
+
+function castRow(spell, c) {
+  const favorite = c.favoriteSpells.includes(spell.id);
+  return `
+  <div class="cast-row">
+    <button type="button" class="cast-name" data-action="spell-detail" data-id="${esc(spell.id)}">
+      <b>${favorite ? '❤️ ' : ''}${esc(spell.nome)}</b>
+      <span class="muted">${esc(spell.tempoLancio)} · ${esc(spell.gittata)}${spell.concentrazione ? ' · 🎯' : ''}${spell.rituale ? ' · 🕯️' : ''}</span>
+    </button>
+    <button type="button" class="btn btn-small btn-accent" data-action="cast-spell" data-id="${esc(spell.id)}">Lancia</button>
+  </div>`;
+}
+
+// Solo ciò che serve al tavolo: la gestione dell'elenco sta in Archivio.
 function renderCast() {
   const c = character();
-  const prepared = c.preparedSpells.map((id) => spellsById.get(id)).filter(Boolean)
-    .sort((a, b) => a.livello - b.livello || a.nome.localeCompare(b.nome, 'it'));
+  const maximums = slotMaximums(c);
+  const known = c.preparedSpells.map((id) => spellsById.get(id)).filter(Boolean);
+  const favorite = (s) => Number(c.favoriteSpells.includes(s.id));
+  const shown = known
+    .filter((s) => ui.castFilter === 'all' || castKind(s) === ui.castFilter)
+    .sort((a, b) => a.livello - b.livello || favorite(b) - favorite(a)
+      || a.nome.localeCompare(b.nome, 'it'));
   const byLevel = new Map();
-  for (const spell of prepared) {
+  for (const spell of shown) {
     if (!byLevel.has(spell.livello)) byLevel.set(spell.livello, []);
     byLevel.get(spell.livello).push(spell);
   }
-  const cantrips = prepared.filter((s) => s.livello === 0).length;
-  const leveled = prepared.length - cantrips;
+  const free = (level) => Math.max(0, maximums[level] - c.slotsUsed[level]);
+  const cantrips = known.filter((s) => s.livello === 0).length;
+  const group = ([level, list]) => {
+    // Spento solo se non resta nessuno slot, nemmeno superiore.
+    const spent = level > 0
+      && !Object.keys(maximums).some((l) => Number(l) >= level && free(l) > 0);
+    const count = level === 0 ? ''
+      : maximums[level] ? `${free(level)}/${maximums[level]} slot` : 'nessuno slot';
+    return `
+    <section class="cast-group ${spent ? 'spent' : ''}">
+      <h2 class="level-title">${level === 0 ? 'Trucchetti' : `Livello ${level}`}
+        <span class="muted">${count}</span></h2>
+      ${list.map((spell) => castRow(spell, c)).join('')}
+    </section>`;
+  };
   return `
-  <section class="panel">
-    <h2>⚔️ Pronti al lancio</h2>
-    <p class="muted">Trucchetti ${cantrips}/${maxCantrips(c)} ·
-      ${spellWords(c).many} ${leveled}${spellLimit(c) !== null ? `/${spellLimit(c)}` : ''} ·
-      CD ${spellSaveDc(c)} · ATK ${signed(spellAttackBonus(c))}</p>
-    <div class="button-row">
-      <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
-      <button type="button" class="btn" data-action="long-rest">🌙 Riposo lungo</button>
-    </div>
-  </section>
-  ${prepared.length
-    ? [...byLevel.entries()].map(([level, list]) => `
-      <h2 class="level-title">${level === 0 ? 'Trucchetti' : `Livello ${level}`}</h2>
-      ${list.map((spell) => spellCard(spell, c)).join('')}`).join('')
-    : `<p class="empty">Nessun incantesimo ${knowsSpells(c) ? 'conosciuto' : 'preparato'}. Vai in 📚 Archivio e tocca ${spellWords(c).off}.</p>`}`;
+  <p class="muted cast-summary">Trucchetti ${cantrips}/${maxCantrips(c)} ·
+    ${spellWords(c).many} ${known.length - cantrips}${spellLimit(c) !== null ? `/${spellLimit(c)}` : ''}</p>
+  ${resourceDefinitions(c).map((def) => `
+    <div class="cast-resource">
+      <span>${esc(def.label)}</span>
+      <div class="stepper">
+        <button type="button" class="btn btn-small" aria-label="Spendi ${esc(def.label)}" data-action="resource-delta" data-key="${esc(def.key)}" data-delta="-1">−</button>
+        <b>${c.resources[def.key] ?? def.max}/${def.max}</b>
+        <button type="button" class="btn btn-small" aria-label="Recupera ${esc(def.label)}" data-action="resource-delta" data-key="${esc(def.key)}" data-delta="1">+</button>
+      </div>
+    </div>`).join('')}
+  <div class="chip-row" aria-label="Tempo di lancio">
+    ${CAST_FILTERS.map(([key, label]) => `
+      <button type="button" class="chip ${ui.castFilter === key ? 'active' : ''}"
+              data-action="cast-filter" data-key="${key}" aria-pressed="${ui.castFilter === key}">${label}</button>`).join('')}
+  </div>
+  ${shown.length ? [...byLevel.entries()].map(group).join('')
+    : `<p class="empty">${known.length ? 'Nessun incantesimo con questo tempo di lancio.'
+      : `Nessun incantesimo ${knowsSpells(c) ? 'conosciuto' : 'preparato'}. Vai in 📚 Archivio e tocca ${spellWords(c).off}.`}</p>`}
+  <div class="button-row">
+    <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
+    <button type="button" class="btn" data-action="long-rest">🌙 Riposo lungo</button>
+  </div>`;
 }
 
 function renderArchive() {
@@ -2026,6 +2076,10 @@ const actions = {
         (c.resources[def.key] ?? def.max) + Number(button.dataset.delta), 0, def.max);
     }
     persist(); renderAll();
+  },
+  'cast-filter': (id, button) => {
+    ui.castFilter = button.dataset.key;
+    renderAll();
   },
   'short-rest': () => doRest('short'),
   'long-rest': () => doRest('long'),
