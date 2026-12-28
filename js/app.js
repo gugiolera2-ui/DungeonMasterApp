@@ -387,26 +387,6 @@ function renderAll() {
 
 /* ---------------- Master: ricerca ---------------- */
 
-function monsterCard(monster) {
-  return `
-  <article class="card monster-card">
-    <div class="card-head">
-      <h3>${esc(monster.name)}</h3>${monster.name_en && monster.name_en !== monster.name ? `<span class="muted">${esc(monster.name_en)}</span>` : ''}
-      <span class="tag">GS ${formatCr(monster.cr)} · ${monster.xp ?? xpForCr(monster.cr)} XP</span>
-    </div>
-    <p class="muted">${esc(monster.size)} ${esc(monster.type)}${monster.subtype ? ` (${esc(monster.subtype)})` : ''} · ${esc(monster.alignment)}</p>
-    <div class="meta">
-      <span>❤️ ${monster.hp} PF</span><span>🛡️ CA ${monster.ac}</span>
-      ${monster.spellcasting ? '<span>🔮 incantatore</span>' : ''}
-    </div>
-    <div class="card-actions">
-      <button type="button" class="btn btn-small" data-action="monster-detail" data-id="${esc(monster.id)}">Scheda</button>
-      <button type="button" class="btn btn-small" data-action="encounter-add" data-id="${esc(monster.id)}">+ Incontro</button>
-      <button type="button" class="btn btn-small btn-primary" data-action="combat-add-monster" data-id="${esc(monster.id)}">+ Combat</button>
-    </div>
-  </article>`;
-}
-
 function spellCard(spell, contextCharacter) {
   const prepared = contextCharacter?.preparedSpells.includes(spell.id);
   const favorite = contextCharacter?.favoriteSpells.includes(spell.id);
@@ -433,21 +413,6 @@ function spellCard(spell, contextCharacter) {
   </article>`;
 }
 
-function referenceCard(record, kind) {
-  const icon = kind === 'items' ? '✨' : '🎯';
-  return `
-  <article class="card">
-    <div class="card-head">
-      <h3>${icon} ${esc(record.name)}</h3>
-      ${record.rarity ? `<span class="tag">${esc(record.rarity)}</span>` : ''}
-    </div>
-    <p class="muted">${esc(record.category)}${record.name_en && record.name_en !== record.name ? ` · ${esc(record.name_en)}` : ''}</p>
-    <div class="card-actions">
-      <button type="button" class="btn btn-small" data-action="reference-detail" data-kind="${kind}" data-id="${esc(record.id)}">Dettagli</button>
-    </div>
-  </article>`;
-}
-
 function showReferenceDetail(record, kind) {
   if (!record) return;
   els.detailContent.innerHTML = `
@@ -458,77 +423,111 @@ function showReferenceDetail(record, kind) {
   openDialog(els.detailDialog);
 }
 
+const MASTER_KINDS = [['monsters', 'Mostri'], ['conditions', 'Condizioni'],
+  ['spells', 'Incantesimi'], ['items', 'Oggetti']];
+const RECENT_KEY = 'tavolo_arcano_recent';
+const RECENT_ACTIONS = ['monster-detail', 'spell-detail', 'reference-detail',
+  'encounter-add', 'combat-add-monster'];
+
+// Comodità di questo dispositivo: non entra nel backup.
+function recentIds() {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY)) ?? {}; } catch { return {}; }
+}
+function noteRecent(kind, id) {
+  const all = recentIds();
+  all[kind] = [id, ...(all[kind] ?? []).filter((x) => x !== id)].slice(0, 5);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(all)); } catch { /* pieno */ }
+}
+
 function renderSearch() {
   const types = [...new Set(monsters.map((m) => m.type))].sort();
   return `
-  <section class="panel">
-    <h2>🔍 Ricerca</h2>
-    <p class="muted">${monsters.length} mostri, ${spells.length} incantesimi, ${magicItems.length} oggetti magici e ${conditionsRef.length} condizioni, tutto in italiano.</p>
-    <div class="field-grid">
-      <label class="wide">Testo
-        <input id="master-query" type="search" value="${esc(ui.masterQuery)}"
-               placeholder="Nome, tipo, scuola, descrizione…">
-      </label>
-      <label>Tipo
-        <select id="master-kind">
-          <option value="monsters" ${ui.masterKind === 'monsters' ? 'selected' : ''}>Mostri</option>
-          <option value="spells" ${ui.masterKind === 'spells' ? 'selected' : ''}>Incantesimi</option>
-          <option value="items" ${ui.masterKind === 'items' ? 'selected' : ''}>Oggetti magici</option>
-          <option value="conditions" ${ui.masterKind === 'conditions' ? 'selected' : ''}>Condizioni</option>
-        </select>
-      </label>
-      <label>Tipo creatura
-        <select id="monster-type">
-          <option value="all">Tutti</option>
-          ${types.map((type) => `<option value="${esc(type)}" ${ui.monsterType === type ? 'selected' : ''}>${esc(type)}</option>`).join('')}
-        </select>
-      </label>
-      <label>GS massimo
-        <select id="max-cr">
-          <option value="">Nessuno</option>
-          ${[0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30].map((cr) =>
-            `<option value="${cr}" ${ui.maxCr === String(cr) ? 'selected' : ''}>${formatCr(cr)}</option>`).join('')}
-        </select>
-      </label>
-    </div>
-  </section>
+  <input id="master-query" class="search-box" type="search" value="${esc(ui.masterQuery)}"
+         placeholder="Cerca…" aria-label="Cerca">
+  <div class="chip-row kind-row" aria-label="Cosa cercare">
+    ${MASTER_KINDS.map(([key, label]) => `
+      <button type="button" class="chip ${ui.masterKind === key ? 'active' : ''}"
+              data-action="master-kind" data-key="${key}" aria-pressed="${ui.masterKind === key}">${label}</button>`).join('')}
+  </div>
+  ${ui.masterKind === 'monsters' ? `
+  <div class="field-grid">
+    <label>Tipo creatura
+      <select id="monster-type">
+        <option value="all">Tutti</option>
+        ${types.map((type) => `<option value="${esc(type)}" ${ui.monsterType === type ? 'selected' : ''}>${esc(type)}</option>`).join('')}
+      </select>
+    </label>
+    <label>GS massimo
+      <select id="max-cr">
+        <option value="">Nessuno</option>
+        ${[0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30].map((cr) =>
+          `<option value="${cr}" ${ui.maxCr === String(cr) ? 'selected' : ''}>${formatCr(cr)}</option>`).join('')}
+      </select>
+    </label>
+  </div>` : ''}
   <div id="search-results"></div>`;
 }
+
+function searchRow(action, id, title, sub, buttons = '', extra = '') {
+  return `
+  <div class="cast-row">
+    <button type="button" class="cast-name" data-action="${action}" data-id="${esc(id)}" ${extra}>
+      <b>${title}</b><span class="muted">${sub}</span>
+    </button>${buttons}
+  </div>`;
+}
+
+const SEARCH_ROWS = {
+  monsters: (m) => searchRow('monster-detail', m.id, esc(m.name),
+    `GS ${formatCr(m.cr)} · ${m.hp} PF · CA ${m.ac} · ${m.xp ?? xpForCr(m.cr)} XP · ${esc(m.type)}${m.spellcasting ? ' · 🔮' : ''}`,
+    `<button type="button" class="btn btn-small btn-accent" data-action="combat-add-monster" data-id="${esc(m.id)}">+ Combat</button>
+     <button type="button" class="btn btn-small" data-action="encounter-add" data-id="${esc(m.id)}">+ Incontro</button>`),
+  spells: (s) => searchRow('spell-detail', s.id, esc(s.nome),
+    `${s.livello === 0 ? 'Trucchetto' : `Liv. ${s.livello}`} · ${esc(s.scuola)} · ${esc(s.tempoLancio)}${s.concentrazione ? ' · 🎯' : ''}`),
+  items: (r) => searchRow('reference-detail', r.id, esc(r.name),
+    `${esc(r.category)}${r.rarity ? ` · ${esc(r.rarity)}` : ''}`, '', 'data-kind="items"'),
+  conditions: (r) => searchRow('reference-detail', r.id, esc(r.name),
+    esc(r.category), '', 'data-kind="conditions"'),
+};
 
 function renderSearchResults() {
   const container = $('#search-results');
   if (!container) return;
-  if (ui.masterKind === 'monsters') {
-    const results = searchMonsters(monsters, {
-      query: ui.masterQuery, type: ui.monsterType,
+  const kind = ui.masterKind;
+  const query = ui.masterQuery.trim();
+  const all = { monsters, spells, items: magicItems, conditions: conditionsRef }[kind];
+  let results;
+  if (kind === 'monsters') {
+    results = searchMonsters(monsters, {
+      query, type: ui.monsterType,
       maxCr: ui.maxCr === '' ? null : Number(ui.maxCr),
     });
-    container.innerHTML = `
-      <p class="muted">${results.length} mostri</p>
-      ${results.slice(0, 120).map(monsterCard).join('')
-        || '<p class="empty">Nessun mostro trovato.</p>'}
-      ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
-  } else if (ui.masterKind === 'items' || ui.masterKind === 'conditions') {
-    const kind = ui.masterKind;
-    const results = searchReference(
-      kind === 'items' ? magicItems : conditionsRef, ui.masterQuery);
-    const label = kind === 'items' ? 'oggetti magici' : 'condizioni';
-    container.innerHTML = `
-      <p class="muted">${results.length} ${label}</p>
-      ${results.slice(0, 120).map((record) => referenceCard(record, kind)).join('')
-        || `<p class="empty">Nessun risultato.</p>`}
-      ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
-  } else {
-    const results = searchSpells(spells, {
-      ...ui.spellFilters, query: ui.masterQuery, levels: [],
+    if (!query) {
+      results = [...results].sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name, 'it'));
+    }
+  } else if (kind === 'spells') {
+    results = searchSpells(spells, {
+      ...ui.spellFilters, query, levels: [],
       className: 'all', school: 'all', onlyPrepared: false,
       onlyFavorites: false, onlyRitual: false, onlyConcentration: false,
     }, character());
-    container.innerHTML = `
-      <p class="muted">${results.length} incantesimi</p>
-      ${results.slice(0, 120).map((spell) => spellCard(spell, null)).join('')
-        || '<p class="empty">Nessun incantesimo trovato.</p>'}`;
+  } else {
+    results = searchReference(all, query);
   }
+  // Gli ultimi usati solo quando non si sta cercando né filtrando.
+  const filtered = kind === 'monsters' && (ui.monsterType !== 'all' || ui.maxCr !== '');
+  const recent = query || filtered ? []
+    : (recentIds()[kind] ?? []).map((id) => all.find((x) => x.id === id)).filter(Boolean);
+  const label = MASTER_KINDS.find(([key]) => key === kind)[1].toLowerCase();
+  container.innerHTML = `
+    ${recent.length ? `
+      <h2 class="search-title">Usati di recente</h2>
+      ${recent.map(SEARCH_ROWS[kind]).join('')}
+      <h2 class="search-title">Tutti</h2>` : ''}
+    <p class="muted">${results.length} ${label}</p>
+    ${results.slice(0, 120).map(SEARCH_ROWS[kind]).join('')
+      || '<p class="empty">Nessun risultato.</p>'}
+    ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
 }
 
 /* ---------------- Master: costruttore di incontri ---------------- */
@@ -1614,7 +1613,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.8.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.9.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -2081,6 +2080,10 @@ const actions = {
     ui.castFilter = button.dataset.key;
     renderAll();
   },
+  'master-kind': (id, button) => {
+    ui.masterKind = button.dataset.key;
+    renderAll();
+  },
   'short-rest': () => doRest('short'),
   'long-rest': () => doRest('long'),
   'sheet-save': () => saveSheet(),
@@ -2122,6 +2125,9 @@ document.addEventListener('click', (event) => {
   const name = button.dataset.action;
   const action = actions[name];
   if (!action) return;
+  if (ui.tab === 'search' && RECENT_ACTIONS.includes(name)) {
+    noteRecent(ui.masterKind, button.dataset.id);
+  }
   const run = () => action(button.dataset.id, button);
   if (UNDOABLE[name]) withUndo(UNDOABLE[name], run);
   else run();
@@ -2144,7 +2150,6 @@ document.addEventListener('input', (event) => {
 
 document.addEventListener('change', (event) => {
   const target = event.target;
-  if (target.id === 'master-kind') { ui.masterKind = target.value; renderSearchResults(); }
   if (target.id === 'monster-type') { ui.monsterType = target.value; renderSearchResults(); }
   if (target.id === 'max-cr') { ui.maxCr = target.value; renderSearchResults(); }
   if (target.id === 'archive-class') { ui.spellFilters.className = target.value; renderArchiveResults(); }

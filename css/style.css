@@ -422,3 +422,9 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .cast-row > .btn { min-height: 40px; }
 .cast-group.spent { opacity: .5; }
 .cast-group .level-title { margin: 16px 0 2px; font-size: 1.15rem; }
+
+/* Ricerca del Master */
+.search-box { width: 100%; }
+.kind-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.kind-row .chip { padding: 8px 2px; font-size: .85rem; min-width: 0; }
+.search-title { margin: 16px 0 2px; font-size: 1.15rem; }
