@@ -1613,7 +1613,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.9.1 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.10.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -2237,3 +2237,14 @@ async function init() {
 }
 
 init();
+
+// Torna all'inizio: compare scorrendo, poi si fa piccolo ma resta lì.
+const toTop = $('#to-top');
+let toTopTimer;
+window.addEventListener('scroll', () => {
+  toTop.hidden = window.scrollY < 300;
+  toTop.classList.remove('small');
+  clearTimeout(toTopTimer);
+  toTopTimer = setTimeout(() => toTop.classList.add('small'), 1500);
+}, { passive: true });
+toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
