@@ -423,8 +423,8 @@ function showReferenceDetail(record, kind) {
   openDialog(els.detailDialog);
 }
 
-const MASTER_KINDS = [['monsters', 'Mostri'], ['conditions', 'Condizioni'],
-  ['spells', 'Incantesimi'], ['items', 'Oggetti']];
+const MASTER_KINDS = [['monsters', 'Mostri', '🐉'], ['conditions', 'Condizioni', '💫'],
+  ['spells', 'Incantesimi', '🔮'], ['items', 'Oggetti', '💍']];
 const RECENT_KEY = 'tavolo_arcano_recent';
 const RECENT_ACTIONS = ['monster-detail', 'spell-detail', 'reference-detail',
   'encounter-add', 'combat-add-monster'];
@@ -445,9 +445,9 @@ function renderSearch() {
   <input id="master-query" class="search-box" type="search" value="${esc(ui.masterQuery)}"
          placeholder="Cerca…" aria-label="Cerca">
   <div class="chip-row kind-row" aria-label="Cosa cercare">
-    ${MASTER_KINDS.map(([key, label]) => `
+    ${MASTER_KINDS.map(([key, label, icon]) => `
       <button type="button" class="chip ${ui.masterKind === key ? 'active' : ''}"
-              data-action="master-kind" data-key="${key}" aria-pressed="${ui.masterKind === key}">${label}</button>`).join('')}
+              data-action="master-kind" data-key="${key}" aria-pressed="${ui.masterKind === key}"><span class="kind-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}
   </div>
   ${ui.masterKind === 'monsters' ? `
   <div class="field-grid">
@@ -1613,7 +1613,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.9.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.9.1 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;

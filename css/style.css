@@ -426,5 +426,11 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 /* Ricerca del Master */
 .search-box { width: 100%; }
 .kind-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.kind-row .chip { padding: 8px 2px; font-size: .85rem; min-width: 0; }
+.kind-row .chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 0; padding: 6px 1px; border-radius: var(--radius);
+  font-size: .66rem; overflow: hidden;
+}
+.kind-row .chip span { max-width: 100%; white-space: nowrap; }
+.kind-row .kind-icon { font-size: 1.9rem; line-height: 1.15; }
 .search-title { margin: 16px 0 2px; font-size: 1.15rem; }
