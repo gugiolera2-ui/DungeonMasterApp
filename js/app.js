@@ -518,13 +518,15 @@ function renderSearchResults() {
   const filtered = kind === 'monsters' && (ui.monsterType !== 'all' || ui.maxCr !== '');
   const recent = query || filtered ? []
     : (recentIds()[kind] ?? []).map((id) => all.find((x) => x.id === id)).filter(Boolean);
-  const label = MASTER_KINDS.find(([key]) => key === kind)[1].toLowerCase();
+  const [, label, icon] = MASTER_KINDS.find(([key]) => key === kind);
   container.innerHTML = `
+    <button type="button" class="category-bar" data-action="scroll-top" aria-label="${label}: torna all’inizio">
+      <span>${label} · ${results.length}</span><span class="kind-icon" aria-hidden="true">${icon}</span>
+    </button>
     ${recent.length ? `
       <h2 class="search-title">Usati di recente</h2>
       ${recent.map(SEARCH_ROWS[kind]).join('')}
       <h2 class="search-title">Tutti</h2>` : ''}
-    <p class="muted">${results.length} ${label}</p>
     ${results.slice(0, 120).map(SEARCH_ROWS[kind]).join('')
       || '<p class="empty">Nessun risultato.</p>'}
     ${results.length > 120 ? '<p class="muted">Mostro i primi 120: restringi la ricerca.</p>' : ''}`;
@@ -2084,6 +2086,7 @@ const actions = {
     ui.masterKind = button.dataset.key;
     renderAll();
   },
+  'scroll-top': () => window.scrollTo({ top: 0, behavior: 'smooth' }),
   'short-rest': () => doRest('short'),
   'long-rest': () => doRest('long'),
   'sheet-save': () => saveSheet(),
@@ -2238,13 +2241,7 @@ async function init() {
 
 init();
 
-// Torna all'inizio: compare scorrendo, poi si fa piccolo ma resta lì.
-const toTop = $('#to-top');
-let toTopTimer;
-window.addEventListener('scroll', () => {
-  toTop.hidden = window.scrollY < 300;
-  toTop.classList.remove('small');
-  clearTimeout(toTopTimer);
-  toTopTimer = setTimeout(() => toTop.classList.add('small'), 1500);
-}, { passive: true });
-toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+// L'intestazione cambia altezza (slot, concentrazione, testo grande).
+const appHeader = $('.app-header');
+new ResizeObserver(() => document.documentElement.style
+  .setProperty('--header-h', `${appHeader.offsetHeight}px`)).observe(appHeader);
