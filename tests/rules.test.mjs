@@ -170,3 +170,14 @@ test('incontri salvati: restano nel backup, quelli rotti si scartano', () => {
   assert.equal(rest.length, 0);
   assert.deepEqual(saved.monsters, { eagle: 2 });
 });
+
+test('incantatori che conoscono gli incantesimi', async () => {
+  const { knowsSpells, maxKnown, maxPrepared, CLASSES } = await import('../js/core/rules.js');
+  const pg = (cls, level = 5) => ({ class: cls, level,
+    stats: { str: 10, dex: 10, con: 10, int: 16, wis: 16, cha: 16 } });
+  assert.equal(maxKnown(pg('Stregone')), 6);
+  assert.equal(maxKnown(pg('Bardo', 20)), 22);
+  for (const cls of Object.keys(CLASSES)) {
+    assert.equal(knowsSpells(pg(cls)), maxPrepared(pg(cls)) === null, cls);
+  }
+});

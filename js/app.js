@@ -6,7 +6,7 @@ import {
   ABILITIES, ABILITY_LABELS, ABILITY_NAMES, CLASSES, CONDITIONS,
   abilityMod, armorClass, clamp, concentrationDc, durationRounds,
   DIFFICULTIES, evaluateEncounter, formatCr, suggestEncounters, listDefinitions, maxCantrips, maxHp,
-  maxPrepared, primaryAbility, proficiencyBonus, resourceDefinitions,
+  knowsSpells, maxKnown, maxPrepared, primaryAbility, proficiencyBonus, resourceDefinitions,
   rollDiceExpression, rollInitiative, rollMonsterHp, slotMaximums, spellAttackBonus,
   spellSaveDc, splitXp, xpForCr,
 } from './core/rules.js';
@@ -149,13 +149,21 @@ function initiativeText() {
       `${i === c.turnIndex ? '▶️' : `${i + 1}.`} ${x.name} (${x.initiative})`)].join('\n');
 }
 
+// Parole secondo la classe; i trucchetti si conoscono per tutti.
+function spellWords(c, spell) {
+  return knowsSpells(c) || spell?.livello === 0
+    ? { many: 'conosciuti', title: 'Conosciuti', on: '⭐ Conosciuto', off: '☆ Impara' }
+    : { many: 'preparati', title: 'Preparati', on: '⭐ Preparato', off: '☆ Prepara' };
+}
+const spellLimit = (c) => (knowsSpells(c) ? maxKnown(c) : maxPrepared(c));
+
 function characterText() {
   const c = character();
   const prepared = c.preparedSpells.map((id) => spellsById.get(id)?.nome).filter(Boolean);
   return [`🧙 ${c.name} — ${c.class} liv. ${c.level}${c.race ? ` · ${c.race}` : ''}`,
     `PF ${c.currentHp}/${maxHp(c)} · CA ${armorClass(c)} · XP ${c.xp}`,
     ABILITIES.map((a) => `${ABILITY_LABELS[a]} ${c.stats[a]}`).join(' · '),
-    ...(prepared.length ? [`Preparati: ${prepared.join(', ')}`] : [])].join('\n');
+    ...(prepared.length ? [`${spellWords(c).title}: ${prepared.join(', ')}`] : [])].join('\n');
 }
 
 let toastTimer;
@@ -417,7 +425,7 @@ function spellCard(spell, contextCharacter) {
       <button type="button" class="btn btn-small" data-action="spell-detail" data-id="${esc(spell.id)}">Dettagli</button>
       ${contextCharacter ? `
       <button type="button" class="btn btn-small ${prepared ? 'btn-primary' : ''}"
-              data-action="toggle-prepared" data-id="${esc(spell.id)}">${prepared ? '⭐ Preparato' : '☆ Prepara'}</button>
+              data-action="toggle-prepared" data-id="${esc(spell.id)}">${prepared ? spellWords(contextCharacter, spell).on : spellWords(contextCharacter, spell).off}</button>
       <button type="button" class="btn btn-small" data-action="toggle-favorite" data-id="${esc(spell.id)}">${favorite ? '❤️' : '🤍'}</button>
       <button type="button" class="btn btn-small btn-primary" data-action="cast-spell" data-id="${esc(spell.id)}">Lancia</button>` : ''}
     </div>
@@ -887,7 +895,7 @@ function renderParty() {
       <span>❤️ ${p.currentHp}/${maxHp(p)} PF</span>
       <span>🛡️ CA ${armorClass(p)}</span>
       <span>⭐ ${p.xp} XP</span>
-      ${p.preparedSpells.length ? `<span>🔮 ${p.preparedSpells.length} preparati</span>` : ''}
+      ${p.preparedSpells.length ? `<span>🔮 ${p.preparedSpells.length} ${spellWords(p).many}</span>` : ''}
     </div>
     <div class="field-grid">
       <label>PF attuali
@@ -925,7 +933,7 @@ function renderCast() {
   <section class="panel">
     <h2>⚔️ Pronti al lancio</h2>
     <p class="muted">Trucchetti ${cantrips}/${maxCantrips(c)} ·
-      preparati ${leveled}${maxPrepared(c) !== null ? `/${maxPrepared(c)}` : ''} ·
+      ${spellWords(c).many} ${leveled}${spellLimit(c) !== null ? `/${spellLimit(c)}` : ''} ·
       CD ${spellSaveDc(c)} · ATK ${signed(spellAttackBonus(c))}</p>
     <div class="button-row">
       <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
@@ -936,7 +944,7 @@ function renderCast() {
     ? [...byLevel.entries()].map(([level, list]) => `
       <h2 class="level-title">${level === 0 ? 'Trucchetti' : `Livello ${level}`}</h2>
       ${list.map((spell) => spellCard(spell, c)).join('')}`).join('')
-    : '<p class="empty">Nessun incantesimo preparato. Vai in 📚 Archivio e tocca ☆ Prepara.</p>'}`;
+    : `<p class="empty">Nessun incantesimo ${knowsSpells(c) ? 'conosciuto' : 'preparato'}. Vai in 📚 Archivio e tocca ${spellWords(c).off}.</p>`}`;
 }
 
 function renderArchive() {
@@ -971,7 +979,7 @@ function renderArchive() {
                 data-action="filter-level" data-level="${level}" aria-pressed="${f.levels.includes(level)}">${level === 0 ? 'Trucch.' : level}</button>`).join('')}
     </div>
     <div class="chip-row">
-      ${[['onlyPrepared', '⭐ Preparati'], ['onlyFavorites', '❤️ Preferiti'],
+      ${[['onlyPrepared', `⭐ ${spellWords(character()).title}`], ['onlyFavorites', '❤️ Preferiti'],
         ['onlyRitual', '🕯️ Rituali'], ['onlyConcentration', '🎯 Concentrazione']]
         .map(([key, label]) => `
         <button type="button" class="chip ${f[key] ? 'active' : ''}"
@@ -1006,7 +1014,7 @@ function renderSlots() {
       <span>🎲 ATK magico <b>${signed(spellAttackBonus(c))}</b></span>
       <span>⭐ Competenza <b>+${proficiencyBonus(c.level)}</b></span>
       <span>✨ Trucchetti <b>${cantrips}/${maxCantrips(c)}</b></span>
-      ${maxPrepared(c) !== null ? `<span>📖 Preparati <b>${prepared.length - cantrips}/${maxPrepared(c)}</b></span>` : ''}
+      ${spellLimit(c) !== null ? `<span>📖 ${spellWords(c).title} <b>${prepared.length - cantrips}/${spellLimit(c)}</b></span>` : ''}
     </div>
     <div class="button-row">
       <button type="button" class="btn" data-action="short-rest">☕ Riposo breve</button>
@@ -1213,7 +1221,7 @@ function showSpellDetail(spell) {
     </label>
     <div class="detail-actions">
       <button type="button" class="btn" data-action="toggle-prepared" data-id="${esc(spell.id)}">
-        ${c.preparedSpells.includes(spell.id) ? '⭐ Preparato' : '☆ Prepara'}</button>
+        ${c.preparedSpells.includes(spell.id) ? spellWords(c, spell).on : spellWords(c, spell).off}</button>
       <button type="button" class="btn" data-action="toggle-favorite" data-id="${esc(spell.id)}">
         ${c.favoriteSpells.includes(spell.id) ? '❤️ Preferito' : '🤍 Preferito'}</button>
       <button type="button" class="btn btn-primary" data-action="cast-spell" data-id="${esc(spell.id)}">Lancia</button>
@@ -1313,12 +1321,12 @@ function openCombatCastDialog(combatant) {
       .sort((a, b) => a.livello - b.livello);
     els.castContent.innerHTML = `
       <h2>🔮 ${esc(combatant.name)} lancia…</h2>
-      <p class="muted">Slot e preparati di ${esc(linked.name)} (CD ${spellSaveDc(linked)}).</p>
+      <p class="muted">Slot e ${spellWords(linked).many} di ${esc(linked.name)} (CD ${spellSaveDc(linked)}).</p>
       <div class="cast-options">
         ${prepared.map((spell) => `
           <button type="button" class="btn" data-combat-cast-spell="${esc(spell.id)}">
             ${esc(spell.nome)} · ${spell.livello === 0 ? 'trucchetto' : `liv. ${spell.livello}`}
-          </button>`).join('') || '<p class="empty">Nessun preparato.</p>'}
+          </button>`).join('') || '<p class="empty">Nessun incantesimo.</p>'}
       </div>`;
     els.castContent.querySelectorAll('[data-combat-cast-spell]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -1556,7 +1564,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.7.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.8.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;

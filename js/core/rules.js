@@ -122,6 +122,27 @@ export function maxCantrips(character) {
   return (table[clamp(character.level, 1, 20) - 1] ?? 0) + (character.bonusCantrips || 0);
 }
 
+// Incantatori che "conoscono" gli incantesimi (5e 2014): li lanciano con gli
+// slot, senza prepararli. Valori: incantesimi conosciuti per livello 1-20.
+const THIRD_KNOWN = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
+const KNOWN_SPELLS = {
+  Stregone: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15],
+  Bardo: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22],
+  Warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+  Ranger: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11],
+  'Guerriero (Eldritch Knight)': THIRD_KNOWN,
+  'Ladro (Arcane Trickster)': THIRD_KNOWN,
+};
+
+export function knowsSpells(character) {
+  return Object.hasOwn(KNOWN_SPELLS, character.class);
+}
+
+/** Incantesimi conosciuti (trucchetti esclusi): riferimento, non un blocco. */
+export function maxKnown(character) {
+  return KNOWN_SPELLS[character.class]?.[clamp(character.level, 1, 20) - 1] ?? null;
+}
+
 /**
  * Numero di incantesimi preparabili secondo le regole base.
  * È un riferimento informativo: l'app non blocca la preparazione oltre
