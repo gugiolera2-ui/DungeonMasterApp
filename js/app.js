@@ -1044,10 +1044,37 @@ function renderArchiveResults() {
   const container = $('#archive-results');
   if (!container) return;
   const results = searchSpells(spells, ui.spellFilters, character());
+  // Cercando un testo vale la pertinenza; altrimenti l'ordine scelto,
+  // con un titolo a ogni gruppo.
+  const searching = ui.spellFilters.query.trim() !== '';
+  const sort = ui.spellSort ?? 'livello';
+  const byName = (a, b) => a.nome.localeCompare(b.nome, 'it');
+  const groupOf = {
+    livello: (s) => (s.livello === 0 ? 'Trucchetti' : `Livello ${s.livello}`),
+    nome: (s) => s.nome.charAt(0).toUpperCase(),
+    scuola: (s) => s.scuola,
+  }[sort];
+  const ordered = searching ? results : [...results].sort({
+    livello: (a, b) => a.livello - b.livello || byName(a, b),
+    nome: byName,
+    scuola: (a, b) => a.scuola.localeCompare(b.scuola, 'it') || a.livello - b.livello || byName(a, b),
+  }[sort]);
+  let last = null;
+  const cards = ordered.map((spell) => {
+    const group = searching ? null : groupOf(spell);
+    const title = group === last ? '' : `<h2 class="level-title">${esc(group)}</h2>`;
+    last = group;
+    return title + spellCard(spell, character());
+  }).join('');
   container.innerHTML = `
-    <p class="muted">${results.length} incantesimi</p>
-    ${results.map((spell) => spellCard(spell, character())).join('')
-      || '<p class="empty">Nessun incantesimo con questi filtri.</p>'}`;
+    <p class="muted">${results.length} incantesimi${searching ? ' · in ordine di pertinenza' : ''}</p>
+    <div class="sort-bar" role="group" aria-label="Ordina l’elenco">
+      ${[['livello', 'Livello'], ['nome', 'A–Z'], ['scuola', 'Scuola']].map(([key, label]) => `
+      <button type="button" class="chip ${!searching && sort === key ? 'active' : ''}" data-action="spell-sort"
+              data-key="${key}" aria-pressed="${!searching && sort === key}"${searching ? ' disabled' : ''}>${label}</button>`).join('')}
+      <button type="button" class="chip" data-action="scroll-top" aria-label="Torna all’inizio">⬆️</button>
+    </div>
+    ${cards || '<p class="empty">Nessun incantesimo con questi filtri.</p>'}`;
 }
 
 /* ---------------- Personaggio: slot e risorse ---------------- */
@@ -1615,7 +1642,7 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.10.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    <p class="muted">Tavolo Arcano v1.11.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -2085,6 +2112,13 @@ const actions = {
   'master-kind': (id, button) => {
     ui.masterKind = button.dataset.key;
     renderAll();
+  },
+  'spell-sort': (id, button) => {
+    ui.spellSort = button.dataset.key;
+    renderArchiveResults();
+    // Si riparte dall'inizio dell'elenco riordinato.
+    $('#archive-results').scrollIntoView();
+    window.scrollBy(0, -document.querySelector('.app-header, header').offsetHeight);
   },
   'scroll-top': () => window.scrollTo({ top: 0, behavior: 'smooth' }),
   'short-rest': () => doRest('short'),

@@ -445,3 +445,9 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
   font: inherit; font-weight: 700; text-align: left;
 }
 .category-bar .kind-icon { font-size: 1.5rem; line-height: 1.2; }
+
+/* Archivio: ordine dell'elenco, resta sotto l'intestazione */
+.sort-bar { position: sticky; top: var(--header-h, 0px); z-index: 8; display: flex; gap: 6px;
+  margin: 8px 0; padding: 6px; background: var(--card);
+  border: 1px solid var(--accent); border-radius: var(--radius); }
+.sort-bar .chip { flex: 1; min-width: 0; padding: 8px 4px; }

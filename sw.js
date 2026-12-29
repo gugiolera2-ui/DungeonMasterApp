@@ -1,6 +1,6 @@
 // Service worker di Tavolo Arcano: precache completo, offline vero.
 // Alza APP_VERSION a ogni rilascio per sostituire la cache.
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.11.0';
 const CACHE_NAME = `tavolo-arcano-${APP_VERSION}`;
 
 const ASSETS = [
@@ -68,15 +68,13 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request, { ignoreSearch: true });
-    const network = fetch(request).then((response) => {
-      if (response.ok) cache.put(request, response.clone());
-      return response;
+    // Solo i file della versione installata, senza riscriverli in
+    // sottofondo: la memoria del browser può restituire quelli vecchi.
+    if (cached) return cached;
+    const response = await fetch(request.url, { cache: 'no-cache' }).then((r) => {
+      if (r.ok) cache.put(request, r.clone());
+      return r;
     }).catch(() => null);
-    if (cached) {
-      event.waitUntil(network);
-      return cached;
-    }
-    const response = await network;
     if (response) return response;
     if (request.mode === 'navigate') {
       return cache.match('./index.html');
