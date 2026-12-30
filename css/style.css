@@ -451,3 +451,14 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
   margin: 8px 0; padding: 6px; background: var(--card);
   border: 1px solid var(--accent); border-radius: var(--radius); }
 .sort-bar .chip { flex: 1; min-width: 0; padding: 8px 4px; }
+
+/* Impostazioni: barra fissa con le icone, sotto la sezione scelta. */
+#settings-dialog { height: calc(100dvh - 40px); }
+.set-bar { position: sticky; top: -20px; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 4px; background: var(--card); border-bottom: 2px solid var(--accent); padding: 10px 0 8px; margin-bottom: 12px; }
+.set-bar button { font: inherit; background: none; border: 2px solid transparent; border-radius: 12px;
+  color: var(--muted); cursor: pointer; padding: 6px 0; display: flex; flex-direction: column;
+  align-items: center; gap: 2px; min-width: 0; }
+.set-bar b { font-size: 1.8rem; line-height: 1.2; font-weight: 400; }
+.set-bar span { font-size: .72rem; }
+.set-bar button.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }

@@ -1572,9 +1572,22 @@ function restoreBeforeLoad() {
 
 /* ---------------- Impostazioni, profili, backup ---------------- */
 
+const SETTINGS_TABS = [['look', '🎨', 'Aspetto'], ['campaigns', '🗺️', 'Campagne'],
+  ['characters', '🧙', 'Personaggi'], ['save', '💾', 'Salva']];
+let settingsTab = 'look';
+
 function renderSettings() {
+  const panel = (id) => `<section ${settingsTab === id ? '' : 'hidden'}>`;
   els.settingsContent.innerHTML = `
     <h2>⚙️ Impostazioni</h2>
+    <nav class="set-bar" aria-label="Sezioni delle impostazioni">
+      ${SETTINGS_TABS.map(([id, icon, label]) => `
+        <button type="button" data-settings-tab="${id}"
+                ${settingsTab === id ? 'class="active" aria-current="true"' : ''}>
+          <b aria-hidden="true">${icon}</b><span>${label}</span></button>`).join('')}
+    </nav>
+
+    ${panel('look')}
     <h3>Tema</h3>
     <div class="chip-row">
       ${THEMES.map((theme) => `
@@ -1598,6 +1611,9 @@ function renderSettings() {
         ${state.keepAwake ? '✅' : '⬜'} Sempre acceso in Combat e Personaggio</button>
     </div>
 
+    </section>
+
+    ${panel('campaigns')}
     <h3>Campagne</h3>
     ${state.campaigns.map((c) => `
       <div class="encounter-row">
@@ -1610,6 +1626,9 @@ function renderSettings() {
       </div>`).join('')}
     <button type="button" class="btn" data-settings-new-campaign>➕ Nuova campagna</button>
 
+    </section>
+
+    ${panel('characters')}
     <h3>Personaggi</h3>
     ${state.characters.map((c) => `
       <div class="encounter-row">
@@ -1621,6 +1640,9 @@ function renderSettings() {
       </div>`).join('')}
     <button type="button" class="btn" data-settings-new-character>➕ Nuovo personaggio</button>
 
+    </section>
+
+    ${panel('save')}
     <h3>Google Drive</h3>
     <p class="muted">Una copia nel tuo Drive per passare da un dispositivo all’altro.
       Non si sincronizza da sola: salva quando finisci, carica prima di iniziare.</p>
@@ -1642,7 +1664,9 @@ function renderSettings() {
         <input type="file" id="settings-import" accept="application/json" hidden>
       </label>
     </div>
-    <p class="muted">Tavolo Arcano v1.11.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
+    </section>
+
+    <p class="muted">Tavolo Arcano v1.12.0 · © 2026 Antonio Zuccolo · Licenza GPL-3.0 ·
       Mostri, oggetti magici e condizioni: SRD 5.1 di Wizards of the Coast,
       CC BY 4.0. Incantesimi dal Grimorio dell'autore. App non ufficiale,
       senza affiliazione con Wizards of the Coast.</p>`;
@@ -1663,6 +1687,11 @@ function renderSettings() {
     const next = TEXT_SCALES.indexOf(state.textScale) + Number(button.dataset.settingsText);
     state.textScale = TEXT_SCALES[next] ?? state.textScale;
     persist(); applyTheme(); renderSettings();
+  });
+  on('[data-settings-tab]', (button) => {
+    settingsTab = button.dataset.settingsTab;
+    renderSettings();
+    els.settingsDialog.scrollTop = 0;
   });
   on('[data-settings-awake]', () => {
     state.keepAwake = !state.keepAwake;
